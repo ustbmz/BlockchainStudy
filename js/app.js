@@ -307,9 +307,14 @@
     nav.querySelectorAll('[data-toggle]').forEach(el => {
       el.onclick = () => {
         const ch = el.dataset.toggle;
-        navOpen[ch] = navOpen[ch] === false ? true : false;
+        // 手风琴：展开被点的章节，其余章节全部折叠
+        nav.querySelectorAll('.nav-chapter[data-ch]').forEach(c => {
+          const id = c.dataset.ch;
+          const willOpen = id === ch;
+          navOpen[id] = willOpen;
+          c.classList.toggle('closed', !willOpen);
+        });
         saveNav();
-        nav.querySelector(`[data-ch="${ch}"]`).classList.toggle('closed', navOpen[ch] === false);
         // 点击大标题只切换颜色：深蓝挪到被点的这一章，不涉及文章内容
         navSelId = ch;
         nav.querySelectorAll('.nav-chapter[data-ch] > .nav-chapter-head').forEach(h => h.classList.remove('active'));
