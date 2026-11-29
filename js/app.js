@@ -28,7 +28,6 @@
   const LS_NAV = 'bcr_nav_v1';
   const LS_PATH = 'bcr_path_v1';
   const LS_IQ = 'bcr_iq_v1';
-  const LS_THEME = 'bcr_theme_v1';
   let docProgress = JSON.parse(localStorage.getItem(LS_DOC) || '{}');
   let cardProgress = JSON.parse(localStorage.getItem(LS_CARD) || '{}');
   let navOpen = JSON.parse(localStorage.getItem(LS_NAV) || '{}');
@@ -38,15 +37,31 @@
   let iqProgress = JSON.parse(localStorage.getItem(LS_IQ) || '{}');
   let pathStrict = localStorage.getItem(LS_PATH + '_strict') === '1';
 
-  // ---------- 配色方案 ----------
-  // blue 为默认（:root）；其余通过 body[data-theme] 覆盖变量，mm 是 mermaid 节点配色
-  const THEMES = [
-    { id: 'ember',  name: '雾蓝（默认）',  dot: ['#38618c', '#5e8ab4'], mm: { primaryColor: '#dde8f2', primaryBorderColor: '#9dbdd8' } },
-    { id: 'blue',   name: '蓝·紫',         dot: ['#0969da', '#8250df'], mm: { primaryColor: '#dbeafe', primaryBorderColor: '#9ec1e8' } },
-    { id: 'forest', name: '松林',          dot: ['#2b8a3e', '#0ca678'], mm: { primaryColor: '#d3f0da', primaryBorderColor: '#8fc9a3' } },
-  ];
-  function currentThemeId() { return localStorage.getItem(LS_THEME) || 'ember'; }
-  document.body.dataset.theme = currentThemeId();
+  // ---------- 配色 ----------
+  // 单一墨黑主题（:root 变量），不再提供切换
+
+  // ---------- 单色图标（stroke 用 currentColor，跟随主题墨黑） ----------
+  const _ICON_PATHS = {
+    // 靶心：学习路径
+    path: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>',
+    // 对话气泡：面试中心
+    quiz: '<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4.6c-.5 0-.8-.6-.5-1l1.8-2.4A8.5 8.5 0 1 1 21 11.5z"/><line x1="8.5" y1="10" x2="15.5" y2="10"/><line x1="8.5" y1="13.5" x2="13" y2="13.5"/>',
+    // 书本：文档
+    book: '<path d="M5 19.5A2.5 2.5 0 0 1 7.5 17H19V3H7.5A2.5 2.5 0 0 0 5 5.5v14z"/><path d="M5 19.5A2.5 2.5 0 0 0 7.5 22H19"/>',
+    // 层叠：卡片
+    cards: '<polygon points="12 2.5 21.5 7.5 12 12.5 2.5 7.5"/><polyline points="2.5 12 12 17 21.5 12"/><polyline points="2.5 16.5 12 21.5 21.5 16.5"/>',
+    // 圆圈对勾：已掌握 / 完成
+    check: '<circle cx="12" cy="12" r="9"/><polyline points="8.2 12.4 10.8 15 15.8 9.4"/>',
+    // 定位：位置/当前
+    pin: '<path d="M12 21.5s-6.5-5.6-6.5-10.5a6.5 6.5 0 1 1 13 0c0 4.9-6.5 10.5-6.5 10.5z"/><circle cx="12" cy="11" r="2.2"/>',
+    // 循环箭头：进行中
+    refresh: '<polyline points="21.5 3.5 21.5 9.5 15.5 9.5"/><path d="M20.6 14.5a9 9 0 1 1-2-9.4l2.9 4.4"/>',
+    // 时钟：时长
+    clock: '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.2 13.8"/>',
+  };
+  function ico(name) {
+    return `<svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${_ICON_PATHS[name]}</svg>`;
+  }
 
   function saveDoc() { localStorage.setItem(LS_DOC, JSON.stringify(docProgress)); }
   function saveCard() { localStorage.setItem(LS_CARD, JSON.stringify(cardProgress)); }
@@ -124,16 +139,15 @@
   function initMermaid() {
     if (mermaidInited) return true;
     if (typeof mermaid === 'undefined') return false;
-    const th = THEMES.find(t => t.id === currentThemeId()) || THEMES[0];
     mermaid.initialize({
       startOnLoad: false,
       theme: 'base',
       themeVariables: {
-        // 贴近 Primer Light 配色（主色随配色方案切换）
+        // 贴近 Primer Light 配色（墨黑主色）
         fontFamily: '-apple-system, "Segoe UI", Helvetica, Arial, sans-serif',
         fontSize: '14px',
-        primaryColor: th.mm.primaryColor,
-        primaryBorderColor: th.mm.primaryBorderColor,
+        primaryColor: '#eaeef2',
+        primaryBorderColor: '#c3ccd6',
         primaryTextColor: '#1f2328',
         secondaryColor: '#f6f8fa',
         secondaryBorderColor: '#d0d7de',
@@ -402,16 +416,16 @@
     main.innerHTML = `<div class="main-inner">
       <div class="path-header">
         <div class="path-header-left">
-          <h1>🎯 学习路径</h1>
+          <h1>${ico('path')}学习路径</h1>
           <p>跟着路线一步一步走：每一步都有目标、学习资料和预计时长。完成一步，自动推荐下一步。</p>
         </div>
         ${ring}
       </div>
       <div class="path-stats">
-        <span class="stat-pill">📍 共 <b>${stats.total}</b> 步</span>
-        <span class="stat-pill">✅ 已完成 <b>${stats.done}</b> 步</span>
-        <span class="stat-pill">🔁 进行中 <b>${stats.doing}</b> 步</span>
-        <span class="stat-pill">⏱ 剩余约 <b>${stats.hoursLeft}</b> 小时</span>
+        <span class="stat-pill">${ico('pin')} 共 <b>${stats.total}</b> 步</span>
+        <span class="stat-pill">${ico('check')} 已完成 <b>${stats.done}</b> 步</span>
+        <span class="stat-pill">${ico('refresh')} 进行中 <b>${stats.doing}</b> 步</span>
+        <span class="stat-pill">${ico('clock')} 剩余约 <b>${stats.hoursLeft}</b> 小时</span>
         <button class="btn small" id="strictToggle">${pathStrict ? '🔓 严格模式已开启（按顺序解锁）' : '🗝 自由模式（可跳跃学习）'}</button>
       </div>
       ${heroHtml}
@@ -481,7 +495,7 @@
       const st = pathStats();
       return `<div class="path-cta" data-go-path="1">
         <div class="cta-left">
-          <div class="cta-title">🎯 学习路径</div>
+          <div class="cta-title">${ico('path')}学习路径</div>
           <div class="cta-sub">${LP.steps.length} 步有序路线 · 每步带资料与预计时长 · ${st.done > 0 ? `你已完成 ${st.done} 步，下一步是「${LP.steps[st.nextIdx].t}」` : '从 Go 基础一路走到项目拆解'}</div>
         </div>
         <button class="btn primary">${st.done > 0 ? '继续学习' : '开始学习'}</button>
@@ -495,7 +509,7 @@
       const pct = Math.round(known / IQD.questions.length * 100);
       return `<div class="path-cta iq-cta" data-go-interview="1">
         <div class="cta-left">
-          <div class="cta-title">🧠 面试中心 · ${IQD.questions.length} 道题</div>
+          <div class="cta-title">${ico('quiz')}面试中心 · ${IQD.questions.length} 道题</div>
           <div class="cta-sub">${IQD.categories.length} 大主题自测 · 模拟面试 · 错题本${known > 0 ? ` · 已掌握 ${known}（${pct}%）` : ''}</div>
         </div>
         <button class="btn primary iq-btn">开始自测</button>
@@ -503,9 +517,9 @@
     })();
 
     // 统计收成一行小字，零值项（已读/掌握）隐藏
-    let metaLine = `📚 <b>${totalDocs}</b> 篇文档 <span class="sep">·</span> 🃏 <b>${C.meta.cardCount}</b> 张卡片 <span class="sep">·</span> 🧠 <b>${iqCount}</b> 道面试题`;
-    if (readTotal > 0) metaLine += ` <span class="sep">·</span> ✅ 已读 <b>${readTotal}</b> 篇`;
-    if (knownTotal > 0) metaLine += ` <span class="sep">·</span> 🃏 卡片已掌握 <b>${knownTotal}</b> 张`;
+    let metaLine = `${ico('book')}<b>${totalDocs}</b> 篇文档 <span class="sep">·</span> ${ico('cards')}<b>${C.meta.cardCount}</b> 张卡片 <span class="sep">·</span> ${ico('quiz')}<b>${iqCount}</b> 道面试题`;
+    if (readTotal > 0) metaLine += ` <span class="sep">·</span> ${ico('check')} 已读 <b>${readTotal}</b> 篇`;
+    if (knownTotal > 0) metaLine += ` <span class="sep">·</span> ${ico('cards')} 卡片已掌握 <b>${knownTotal}</b> 张`;
     metaLine += ` <span class="sep">·</span> 更新于 ${C.meta.builtAt}`;
 
     main.innerHTML = `<div class="main-inner">
@@ -665,8 +679,8 @@
         </div>
         <div class="qa-a md-body">${html}
           <div style="display:flex;gap:8px;margin-top:12px">
-            <button class="btn small" data-set="known">🧠 已掌握</button>
-            <button class="btn small" data-set="review">🔁 再看看</button>
+            <button class="btn small" data-set="known">${ico('check')} 已掌握</button>
+            <button class="btn small" data-set="review">${ico('refresh')} 再看看</button>
             <button class="btn small" data-set="clear">清除</button>
           </div>
         </div>
@@ -793,7 +807,7 @@
       aEl.innerHTML = `${tagsHtml}
         ${html}
         <div class="iq-actions">
-          <button class="btn small" data-set="known">🧠 已掌握</button>
+          <button class="btn small" data-set="known">${ico('check')} 已掌握</button>
           <button class="btn small" data-set="review">🔁 再看</button>
           <button class="btn small" data-set="clear">清除</button>
         </div>`;
@@ -852,7 +866,7 @@
     main.innerHTML = `<div class="main-inner iq-wrap">
       <div class="iq-hero">
         <div class="iq-hero-left">
-          <h1>🧠 面试中心</h1>
+          <h1>${ico('quiz')}面试中心</h1>
           <p>四套项目拆解各留一个判断，加上区块链开发岗的常见题。先自己回答，再展开对照；标记「已掌握」的会记在本地。</p>
         </div>
         <div class="iq-hero-right">
@@ -1016,14 +1030,14 @@
         <h2>本轮 ${total} 题完成</h2>
         <div class="iqm-score">${score}<span>%</span></div>
         <div class="iqm-done-row">
-          <span class="stat-pill">🧠 会了 <b>${s.known}</b></span>
+          <span class="stat-pill">${ico('check')} 会了 <b>${s.known}</b></span>
           <span class="stat-pill">🔁 要复习 <b>${s.review}</b></span>
           <span class="stat-pill">⏭ 跳过 <b>${total - s.known - s.review}</b></span>
         </div>
         <div class="iqm-done-row iqm-time-row">
           <span class="stat-pill">⏱ 总用时 <b>${fmtMs(elapsed)}</b></span>
           <span class="stat-pill">平均每题 <b>${fmtMs(avg)}</b></span>
-          ${s.wrongFirst ? `<span class="stat-pill">🎯 优先复考错题 <b>${Math.min(s.wrongFirst, total)}</b> 道</span>` : ''}
+          ${s.wrongFirst ? `<span class="stat-pill">${ico('path')} 优先复考错题 <b>${Math.min(s.wrongFirst, total)}</b> 道</span>` : ''}
         </div>
         <p class="iqm-done-tip">${score >= 80 ? '状态不错，可以挑战更难的题或者去复习项目拆解。' : score >= 50 ? '基本掌握，把「要复习」的那几道再刷一遍。' : '别急，先回到对应章节把笔记读一遍再来。'}</p>
         <div class="iqm-done-btns">
@@ -1060,7 +1074,7 @@
       </div>
       <div class="iqm-foot">
         ${s.revealed
-          ? `<button class="btn small" data-mock="known">🧠 会了</button>
+          ? `<button class="btn small" data-mock="known">${ico('check')} 会了</button>
              <button class="btn small" data-mock="review">🔁 要复习</button>
              <span style="flex:1"></span>
              <button class="btn primary" data-mock="next">下一题 →</button>`
@@ -1179,43 +1193,6 @@
   };
 
   document.getElementById('buildDate').textContent = '更新于 ' + C.meta.builtAt;
-
-  // ---------- 配色切换器：品牌区的低调图标 + 下拉菜单 ----------
-  (function initPalette() {
-    const box = document.getElementById('palettePicker');
-    if (!box) return;
-    const cur = currentThemeId();
-    // 图标：半实半虚的对比圆，中性的墨色，不抢 brand 视线
-    box.innerHTML = `
-      <button class="pal-btn" title="切换配色" aria-label="切换配色">
-        <svg width="16" height="16" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path fill-rule="evenodd" clip-rule="evenodd" d="M19.2782 12.14C21.181 12.4802 22.9856 12.9636 24.6924 13.5899C21.8825 13.6074 19.0791 14.7782 17.0541 17.103L16.8557 17.338C14.0164 20.8063 13.8258 25.7793 16.2839 29.4497L16.2224 29.3375C18.7497 33.9805 23.0519 38.0543 27.499 39.3643C31.0799 40.4191 34.4305 40.6989 37.5178 40.1993L37.5447 40.1811C33.8191 43.092 29.3272 44.553 24.831 44.5656H24.7149L24.2838 44.56C18.9676 44.4356 13.6883 42.2862 9.70805 38.1144L9.37863 37.7609C5.80885 33.8395 4.01583 28.845 4 23.8458V23.7129L4.00633 23.2584C4.09466 19.6851 5.09141 16.1308 6.99642 12.986L6.9277 13.0052C11.431 11.7594 15.5469 11.4727 19.2782 12.14ZM29.8165 32.6328C31.3625 31.897 33.2256 32.2537 34.4485 33.4761L39.4604 38.4855L39.1209 38.8174C39.0934 38.8437 39.0659 38.8699 39.0383 38.8959C35.6475 39.8087 31.8914 39.663 27.7688 38.4486C24.7892 37.5709 22.2332 35.4184 19.9509 32.7704L19.9015 32.7431C22.9258 34.3813 26.604 34.377 29.6249 32.7305L29.8165 32.6328ZM24.7544 2.99994L25.1975 3.00471C30.3656 3.11518 35.5015 5.14197 39.4455 9.08599L34.4485 14.083L34.2924 14.2313C33.0178 15.3811 31.1429 15.6554 29.6249 14.8281L29.3639 14.6908C29.3141 14.6655 29.2642 14.6407 29.2142 14.6163C26.2909 12.9805 23.0341 11.8419 19.4463 11.2003C15.8761 10.5619 11.9853 10.7621 7.77611 11.797C8.35234 10.9768 8.99698 10.1901 9.70805 9.44472L10.0345 9.10999C14.0951 5.03678 19.4211 2.99994 24.7495 2.99994H24.7544Z" fill="currentColor"/>
-          <path fill-rule="evenodd" clip-rule="evenodd" d="M41.549 17.3253L33.6594 21.8806L33.4435 22.0288C33.4435 22.0288 32.7681 22.4814 32.8427 23.4385C32.9079 24.2756 33.5043 24.6288 33.5043 24.6288L41.7348 29.3768C41.7348 29.3768 42.3796 29.7247 43.1811 29.2913C44.0774 28.8066 44.0162 27.8599 44.0162 27.8599V18.7503C44.0162 18.7503 44.0171 18.7404 44.0171 18.7227V18.698C44.0152 18.5127 43.9623 17.8792 43.3674 17.4409C43.02 17.185 42.6771 17.1049 42.3841 17.1049C41.8974 17.1054 41.549 17.3253 41.549 17.3253Z" fill="currentColor"/>
-        </svg>
-      </button>
-      <div class="pal-menu">
-        ${THEMES.map(t => `
-          <button class="pal-item ${t.id === cur ? 'active' : ''}" data-theme="${t.id}">
-            <span class="pal-swatch" style="background:linear-gradient(135deg, ${t.dot[0]}, ${t.dot[1]})"></span>
-            <span class="pal-name">${t.name}</span>
-            ${t.id === cur ? '<span class="pal-check">✓</span>' : ''}
-          </button>`).join('')}
-      </div>`;
-    const menu = box.querySelector('.pal-menu');
-    const btn = box.querySelector('.pal-btn');
-    btn.onclick = (e) => { e.stopPropagation(); menu.classList.toggle('open'); };
-    box.querySelectorAll('.pal-item').forEach(el => {
-      el.onclick = (e) => {
-        e.stopPropagation();
-        const id = el.dataset.theme;
-        if (id === currentThemeId()) { menu.classList.remove('open'); return; }
-        localStorage.setItem(LS_THEME, id);
-        toast('配色已切换：' + THEMES.find(t => t.id === id).name);
-        location.reload(); // 整页重载，保证 mermaid 图与代码高亮一并刷新
-      };
-    });
-    document.addEventListener('click', () => menu.classList.remove('open'));
-  })();
 
   window.addEventListener('hashchange', route);
   route();

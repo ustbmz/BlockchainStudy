@@ -1,4 +1,4 @@
-/* 区块链开发复习中心 · GitHub Primer Light 主题 */
+/* 区块链开发复习中心 · GitHub Primer Light 底 + 墨黑主色 */
 :root {
   --bg: #ffffff;
   --bg-main: #ffffff;
@@ -9,39 +9,13 @@
   --border: #d0d7de;
   --text: #1f2328;
   --text-dim: #656d76;
-  --accent: #0969da;
-  --accent-2: #8250df;
+  --accent: #24292f;
+  --accent-2: #57606a;
   --green: #1a7f37;
   --orange: #9a6700;
   --red: #cf222e;
   --radius: 12px;
   --sidebar-w: 300px;
-}
-
-/* ---------- 配色方案（body[data-theme] 切换，语义色 green/orange/red 保持不变） ---------- */
-body[data-theme="ocean"] {
-  --bg-main: #f7fbfd;
-  --bg-side: #e9f3f7;
-  --bg-soft: #f3f9fb;
-  --bg-hover: #eef6f9;
-  --accent: #0b7285;
-  --accent-2: #1971c2;
-}
-body[data-theme="forest"] {
-  --bg-main: #f8fbf9;
-  --bg-side: #e9f3eb;
-  --bg-soft: #f4faf5;
-  --bg-hover: #eff7f0;
-  --accent: #2b8a3e;
-  --accent-2: #0ca678;
-}
-body[data-theme="ember"] {
-  --bg-main: #f6f9fb;
-  --bg-side: #e9eef4;
-  --bg-soft: #eff3f8;
-  --bg-hover: #e7edf3;
-  --accent: #38618c;
-  --accent-2: #5e8ab4;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -179,36 +153,13 @@ body {
 }
 #resetBtn:hover { color: var(--red); border-color: var(--red); }
 
-/* 配色切换器：低调图标 + 下拉菜单，平时不露彩色 */
-.palette-picker { position: relative; margin-left: auto; flex: none; }
-.pal-btn {
-  display: flex; align-items: center; justify-content: center;
-  width: 26px; height: 26px; padding: 0;
-  border: none; border-radius: 7px; background: none;
-  color: var(--text-dim); cursor: pointer;
-  transition: background .15s, color .15s;
-}
-.pal-btn:hover { background: var(--bg-hover); color: var(--text); }
-.pal-menu {
-  display: none; position: absolute; right: 0; top: calc(100% + 8px); z-index: 60;
-  min-width: 148px; padding: 5px;
-  background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(31, 35, 40, .14);
-}
-.pal-menu.open { display: block; }
-.pal-item {
-  display: flex; align-items: center; gap: 8px; width: 100%;
-  padding: 7px 9px; border: none; border-radius: 7px;
-  background: none; cursor: pointer; font-size: 12.5px; color: var(--text); text-align: left;
-}
-.pal-item:hover { background: var(--bg-hover); }
-.pal-swatch { width: 14px; height: 14px; border-radius: 4px; flex: none; box-shadow: inset 0 0 0 1px rgba(31,35,40,.12); }
-.pal-name { flex: 1; }
-.pal-check { color: var(--accent); font-size: 12px; }
-
 /* ---------- 主区域 ---------- */
 #main { flex: 1; overflow-y: auto; padding: 32px 40px 44px; background: var(--bg-main); }
 .main-inner { max-width: 860px; margin: 0 auto; }
+
+/* 单色图标：跟随文字颜色，低调不抢戏 */
+.ico { vertical-align: -2.5px; margin-right: 6px; }
+.stat-pill .ico, .btn .ico { margin-right: 4px; }
 
 /* 首页 */
 .home-hero { margin-bottom: 26px; }
@@ -379,8 +330,8 @@ body {
   border-radius: 5px;
 }
 .md-body :not(pre) > code {
-  /* 行内代码：淡蓝底 + 深藏青字 #2c4d79（取自用户指定标题色） */
-  background: rgba(44, 77, 121, .09); color: #2c4d79;
+  /* 行内代码：淡墨底 + 墨黑字（跟随主题 --accent） */
+  background: color-mix(in srgb, var(--accent) 7%, transparent); color: var(--accent);
 }
 .md-body pre {
   background: #f6f8fa;
@@ -425,7 +376,7 @@ body {
   max-height: calc(100vh - 140px);
   overflow-y: auto;
   background: transparent;
-  border: 1px dashed #2c4d79;
+  border: 1px dashed var(--accent);
   border-radius: 0;
   box-shadow: none;
   padding: 12px 14px;
@@ -659,7 +610,7 @@ body {
 
 .iq-progress-row { display: flex; align-items: center; gap: 14px; margin: 14px 0 18px; }
 .iq-progress-bar { flex: 1; height: 8px; background: var(--bg-hover); border: 1px solid var(--border); border-radius: 99px; overflow: hidden; }
-.iq-progress-bar > div { height: 100%; background: linear-gradient(90deg, var(--accent-2), #a475f9); transition: width .3s; }
+.iq-progress-bar > div { height: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); transition: width .3s; }
 .iq-progress-row > span { font-size: 12.5px; color: var(--text-dim); flex: none; }
 .iq-progress-row b { color: var(--text); }
 
