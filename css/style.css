@@ -134,7 +134,7 @@ body {
   background: var(--border);
   flex: none;
 }
-.nav-doc.done .dot { background: var(--green); }
+.nav-doc.done .dot { background: var(--accent); }
 .nav-doc .qa-badge {
   font-size: 9px; padding: 1px 5px; border-radius: 4px;
   background: color-mix(in srgb, var(--accent-2) 12%, transparent); color: var(--accent-2);
@@ -212,7 +212,7 @@ body {
 }
 .chapter-card .progress-bar { margin-top: 2px; }
 .chapter-card .cc-stat { font-size: 12px; color: var(--text-dim); }
-.chapter-card .cc-stat b { color: var(--green); font-weight: 600; }
+.chapter-card .cc-stat b { color: var(--accent); font-weight: 600; }
 .chapter-card .cc-empty { color: #a8b0ba; }
 .progress-bar {
   height: 6px; border-radius: 3px; background: var(--bg-hover); overflow: hidden;
@@ -246,7 +246,7 @@ body {
 }
 /* 已读状态按钮 */
 .btn.btn-done {
-  background: #dafbe1; border-color: rgba(26, 127, 55, .4); color: var(--green);
+  background: #eaeef2; border-color: rgba(36, 41, 47, .4); color: var(--accent);
   font-weight: 600;
 }
 .doc-header h1 { font-size: 24px; margin: 8px 0 4px; }
@@ -259,13 +259,13 @@ body {
 .btn:hover { border-color: var(--accent); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn.primary:hover { opacity: .9; }
-.btn.done-state { background: rgba(26, 127, 55, .1); border-color: var(--green); color: var(--green); }
+.btn.done-state { background: rgba(36, 41, 47, .1); border-color: var(--accent); color: var(--accent); }
 .btn.small { padding: 4px 10px; font-size: 12px; border-radius: 6px; }
 
 /* 复习卡片 */
 .cards-toolbar { display: flex; gap: 10px; align-items: center; margin: 14px 0 20px; flex-wrap: wrap; }
 .cards-progress { font-size: 13px; color: var(--text-dim); }
-.cards-progress b { color: var(--green); }
+.cards-progress b { color: var(--accent); }
 
 .card-list { display: flex; flex-direction: column; gap: 14px; }
 .qa-card {
@@ -275,7 +275,7 @@ body {
   overflow: hidden;
   box-shadow: 0 1px 3px rgba(31, 35, 40, .08);
 }
-.qa-card.known { border-left: 3px solid var(--green); }
+.qa-card.known { border-left: 3px solid var(--accent); }
 .qa-card.review { border-left: 3px solid var(--orange); }
 .qa-q {
   padding: 14px 18px;
@@ -367,7 +367,7 @@ body {
 .toc a:hover { color: var(--accent); }
 .toc a.l3 { padding-left: 18px; font-size: 12.5px; }
 
-/* 右侧悬浮目录（宽屏时替代文内目录）；透明无卡片感，只留文字 */
+/* 右侧悬浮目录（宽屏时替代文内目录）；无框纯文字，激活项用左侧竖条指示 */
 .doc-toc {
   position: fixed;
   right: 20px;
@@ -376,21 +376,28 @@ body {
   max-height: calc(100vh - 140px);
   overflow-y: auto;
   background: transparent;
-  border: 1px dashed var(--accent);
-  border-radius: 0;
+  border: none;
   box-shadow: none;
-  padding: 12px 14px;
+  padding: 4px 0 4px 2px;
   margin: 0;
   z-index: 30;
   scrollbar-width: thin;
 }
-/* 目录激活项：主题色底 + 白字，大/小标题同级处理（小标题保留缩进） */
+/* 目录项统一左缩进，给激活竖条留位 */
+.doc-toc a {
+  border-left: 2px solid transparent;
+  padding-left: 12px;
+}
+/* l3 层级保留更深缩进（覆盖基础 .toc a.l3） */
+.doc-toc a.l3 { padding-left: 24px; }
+/* 激活项：左缘墨黑竖条 + 文字加粗变黑，不再用色块 */
 .toc a.active {
-  background: var(--accent);
-  color: #fff;
+  background: none;
+  color: var(--text);
   font-weight: 600;
   font-size: 14px;
-  border-radius: 6px;
+  border-radius: 0;
+  border-left-color: var(--accent);
   padding-top: 3px;
   padding-bottom: 3px;
   padding-right: 8px;
@@ -478,7 +485,7 @@ body {
 .path-hero .ph-title { font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 6px; }
 .path-hero .ph-desc { font-size: 13.5px; color: rgba(255, 255, 255, .92); max-width: 640px; line-height: 1.6; }
 .path-hero .ph-meta { font-size: 12px; color: rgba(255, 255, 255, .85); margin-top: 10px; }
-.path-hero.done-all { background: linear-gradient(120deg, #1a7f37, #2da44e); box-shadow: 0 10px 26px -10px rgba(26, 127, 55, .45); }
+.path-hero.done-all { background: linear-gradient(120deg, #24292f, #57606a); box-shadow: 0 10px 26px -10px rgba(36, 41, 47, .45); }
 .path-hero.done-all .ph-title { font-size: 22px; }
 .btn.big { padding: 12px 26px; font-size: 15px; flex: none; }
 
@@ -498,7 +505,7 @@ body {
 }
 .ps-bar > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 3px; transition: width .3s; }
 .ps-count { font-size: 12px; color: var(--text-dim); flex: none; }
-.ps-count.all-done { color: var(--green); }
+.ps-count.all-done { color: var(--accent); }
 
 .path-steps { display: flex; flex-direction: column; gap: 12px; padding-left: 18px; border-left: 2px solid var(--border); margin-left: 16px; }
 
@@ -510,7 +517,7 @@ body {
   box-shadow: 0 1px 3px rgba(31, 35, 40, .08);
 }
 .path-step.doing { border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
-.path-step.done { border-left: 3px solid var(--green); }
+.path-step.done { border-left: 3px solid var(--accent); }
 .path-step.locked { opacity: .55; }
 .step-dot {
   position: absolute; left: -27px; top: 50%; margin-top: -7px;
@@ -518,7 +525,7 @@ body {
   background: var(--border); border: 2px solid var(--bg);
 }
 .path-step.doing .step-dot { background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent); }
-.path-step.done .step-dot { background: var(--green); }
+.path-step.done .step-dot { background: var(--accent); }
 .step-body { flex: 1; min-width: 0; }
 .step-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
 .step-num { font-size: 11px; font-weight: 600; color: var(--accent-2); letter-spacing: .5px; }
@@ -526,7 +533,7 @@ body {
 .step-state {
   font-size: 11px; padding: 2px 9px; border-radius: 999px;
 }
-.step-state.st-done { background: rgba(26, 127, 55, .1); color: var(--green); }
+.step-state.st-done { background: rgba(36, 41, 47, .1); color: var(--accent); }
 .step-state.st-doing { background: color-mix(in srgb, var(--accent-2) 12%, transparent); color: var(--accent-2); }
 .step-state.st-todo { background: var(--bg-hover); color: var(--text-dim); }
 .step-hours { font-size: 12px; color: var(--text-dim); margin-left: auto; }
@@ -658,7 +665,7 @@ body {
 }
 .iq-card:hover { border-color: #afb8c1; }
 .iq-card.open { border-color: color-mix(in srgb, var(--accent-2) 55%, transparent); box-shadow: 0 2px 10px -4px color-mix(in srgb, var(--accent-2) 30%, transparent); }
-.iq-card.known { border-left: 3px solid var(--green); }
+.iq-card.known { border-left: 3px solid var(--accent); }
 .iq-card.review { border-left: 3px solid var(--orange); }
 
 .iq-q { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; cursor: pointer; }
@@ -671,11 +678,11 @@ body {
 .iq-qtext { flex: 1; font-weight: 600; font-size: 14.5px; line-height: 1.55; }
 .iq-badges { display: flex; align-items: center; gap: 5px; flex: none; margin-top: 2px; }
 .iq-lv { font-size: 10.5px; padding: 1px 7px; border-radius: 5px; border: 1px solid transparent; white-space: nowrap; }
-.iq-lv.lv-1 { color: var(--green); background: rgba(26, 127, 55, .08); border-color: rgba(26, 127, 55, .25); }
+.iq-lv.lv-1 { color: var(--accent); background: rgba(36, 41, 47, .08); border-color: rgba(36, 41, 47, .25); }
 .iq-lv.lv-2 { color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); border-color: color-mix(in srgb, var(--accent) 25%, transparent); }
 .iq-lv.lv-3 { color: var(--accent-2); background: color-mix(in srgb, var(--accent-2) 9%, transparent); border-color: color-mix(in srgb, var(--accent-2) 28%, transparent); }
 .iq-st { font-size: 10.5px; padding: 1px 7px; border-radius: 5px; white-space: nowrap; }
-.iq-st.known { color: var(--green); background: rgba(26, 127, 55, .1); }
+.iq-st.known { color: var(--accent); background: rgba(36, 41, 47, .1); }
 .iq-st.review { color: var(--orange); background: rgba(154, 103, 0, .1); }
 .iq-hint { font-size: 11px; color: var(--text-dim); flex: none; margin-top: 3px; white-space: nowrap; }
 
@@ -708,7 +715,7 @@ body.iq-mock-open { overflow: hidden; }
 .iqm-progress b { color: var(--text); }
 .iqm-bar { flex: 1; height: 5px; background: var(--bg-hover); border-radius: 99px; overflow: hidden; }
 .iqm-bar > div { height: 100%; background: var(--accent-2); transition: width .25s; }
-.iqm-flag { font-size: 10.5px; color: var(--green); background: rgba(26, 127, 55, .1); padding: 1px 8px; border-radius: 5px; }
+.iqm-flag { font-size: 10.5px; color: var(--accent); background: rgba(36, 41, 47, .1); padding: 1px 8px; border-radius: 5px; }
 .iqm-flag.review { color: var(--orange); background: rgba(154, 103, 0, .1); }
 .iqm-close { margin-left: auto; background: none; border: none; font-size: 16px; color: var(--text-dim); cursor: pointer; line-height: 1; padding: 4px; }
 .iqm-close:hover { color: var(--red); }

@@ -58,6 +58,10 @@
     refresh: '<polyline points="21.5 3.5 21.5 9.5 15.5 9.5"/><path d="M20.6 14.5a9 9 0 1 1-2-9.4l2.9 4.4"/>',
     // 时钟：时长
     clock: '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.2 13.8"/>',
+    // 锁：严格模式
+    lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    // 开锁：自由模式
+    unlock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.8-1.3"/>',
   };
   function ico(name) {
     return `<svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${_ICON_PATHS[name]}</svg>`;
@@ -275,7 +279,7 @@
         const doneCls = docProgress[tDoc.id] ? 'done' : '';
         html += `<div class="nav-doc teacher-entry ${active} ${doneCls}" data-go="doc/${tDoc.id}">
           <span class="dot"></span>
-          <span style="overflow:hidden;text-overflow:ellipsis">📌 任务书（老师要求）</span>
+          <span style="overflow:hidden;text-overflow:ellipsis">${ico('book')} 任务书（老师要求）</span>
         </div>`;
       }
       ch.groups.forEach(g => {
@@ -357,7 +361,7 @@
           <div class="ph-label">下一步推荐</div>
           <div class="ph-title">Step ${String(stats.nextIdx + 1).padStart(2, '0')} · ${nextStep.t}</div>
           <div class="ph-desc">${nextStep.d}</div>
-          <div class="ph-meta">⏱ 预计 ${nextStep.h} 小时 · 完成后自动进入下一步</div>
+          <div class="ph-meta">${ico('clock')} 预计 ${nextStep.h} 小时 · 完成后自动进入下一步</div>
         </div>
         <button class="btn primary big" data-start="${nextStep.id}">继续学习</button>
       </div>` : `<div class="path-hero done-all"><div class="ph-left">
@@ -386,12 +390,12 @@
           const d = resolveRef(r);
           return d ? `<span class="doc-chip" data-goto="${d.hash}">${d.title || r.split('/')[1]}</span>` : '';
         }).join('');
-        const cardChip = st.cards ? `<span class="doc-chip card" data-goto="#/cards/${resolveRef(st.cards).id}">🃏 ${(resolveRef(st.cards) || {}).title || st.cards.split('/')[1]}</span>` : '';
+        const cardChip = st.cards ? `<span class="doc-chip card" data-goto="#/cards/${resolveRef(st.cards).id}">${ico('cards')} ${(resolveRef(st.cards) || {}).title || st.cards.split('/')[1]}</span>` : '';
         const extChip = st.link ? `<span class="doc-chip ext" data-url="${st.link.url}" title="${st.link.url}">📖 ${st.link.name} ↗</span>` : '';
         const action = locked
           ? `<button class="btn small" disabled>🔒 待解锁</button>`
           : state === 'done'
-            ? `<button class="btn small done-state" data-reset="${st.id}">✅ 已完成</button>`
+            ? `<button class="btn small done-state" data-reset="${st.id}">${ico('check')} 已完成</button>`
             : state === 'doing'
               ? `<button class="btn small primary" data-done="${st.id}">标记完成</button>`
               : `<button class="btn small" data-start="${st.id}">开始学习</button>`;
@@ -402,7 +406,7 @@
               <span class="step-num">STEP ${String(st.idx + 1).padStart(2, '0')}</span>
               <span class="step-title">${st.t}</span>
               <span class="step-state st-${state}">${state === 'done' ? '已完成' : state === 'doing' ? '进行中' : '未开始'}</span>
-              <span class="step-hours">⏱ ${st.h} 小时</span>
+              <span class="step-hours">${ico('clock')} ${st.h} 小时</span>
             </div>
             <div class="step-desc">${st.d}</div>
             ${(docChips || cardChip || extChip) ? `<div class="step-docs">${docChips}${cardChip}${extChip}</div>` : ''}
@@ -426,7 +430,7 @@
         <span class="stat-pill">${ico('check')} 已完成 <b>${stats.done}</b> 步</span>
         <span class="stat-pill">${ico('refresh')} 进行中 <b>${stats.doing}</b> 步</span>
         <span class="stat-pill">${ico('clock')} 剩余约 <b>${stats.hoursLeft}</b> 小时</span>
-        <button class="btn small" id="strictToggle">${pathStrict ? '🔓 严格模式已开启（按顺序解锁）' : '🗝 自由模式（可跳跃学习）'}</button>
+        <button class="btn small" id="strictToggle">${pathStrict ? `${ico('lock')} 严格模式已开启（按顺序解锁）` : `${ico('unlock')} 自由模式（可跳跃学习）`}</button>
       </div>
       ${heroHtml}
       ${stagesHtml}
@@ -557,7 +561,7 @@
         <div class="doc-actions">
           ${d.qa ? `<div class="mode-seg">
                    <span data-mode="read" class="${cardMode ? '' : 'on'}">📄 阅读</span>
-                   <span data-mode="cards" class="${cardMode ? 'on' : ''}">🃏 卡片 ×${cardCount}</span>
+                   <span data-mode="cards" class="${cardMode ? 'on' : ''}">${ico('cards')} 卡片 ×${cardCount}</span>
                  </div>` : ''}
           <button class="btn ${done ? 'btn-done' : ''}" id="markBtn">${done ? '✓ 已读' : '标记为已读'}</button>
         </div>
@@ -808,7 +812,7 @@
         ${html}
         <div class="iq-actions">
           <button class="btn small" data-set="known">${ico('check')} 已掌握</button>
-          <button class="btn small" data-set="review">🔁 再看</button>
+          <button class="btn small" data-set="review">${ico('refresh')} 再看</button>
           <button class="btn small" data-set="clear">清除</button>
         </div>`;
       aEl.dataset.rendered = '1';
@@ -1031,11 +1035,11 @@
         <div class="iqm-score">${score}<span>%</span></div>
         <div class="iqm-done-row">
           <span class="stat-pill">${ico('check')} 会了 <b>${s.known}</b></span>
-          <span class="stat-pill">🔁 要复习 <b>${s.review}</b></span>
+          <span class="stat-pill">${ico('refresh')} 要复习 <b>${s.review}</b></span>
           <span class="stat-pill">⏭ 跳过 <b>${total - s.known - s.review}</b></span>
         </div>
         <div class="iqm-done-row iqm-time-row">
-          <span class="stat-pill">⏱ 总用时 <b>${fmtMs(elapsed)}</b></span>
+          <span class="stat-pill">${ico('clock')} 总用时 <b>${fmtMs(elapsed)}</b></span>
           <span class="stat-pill">平均每题 <b>${fmtMs(avg)}</b></span>
           ${s.wrongFirst ? `<span class="stat-pill">${ico('path')} 优先复考错题 <b>${Math.min(s.wrongFirst, total)}</b> 道</span>` : ''}
         </div>
@@ -1056,7 +1060,7 @@
       <div class="iqm-head">
         <span class="iqm-progress">第 <b>${s.idx + 1}</b> / ${s.list.length} 题</span>
         <div class="iqm-bar"><div style="width:${s.idx / s.list.length * 100}%"></div></div>
-        <span class="iqm-timer" id="iqmTimer">⏱ ${fmtMs(Date.now() - s.startTs)}</span>
+        <span class="iqm-timer" id="iqmTimer">${ico('clock')} ${fmtMs(Date.now() - s.startTs)}</span>
         ${st === 'known' ? '<span class="iqm-flag">已掌握</span>' : st === 'review' ? '<span class="iqm-flag review">待复习</span>' : ''}
         <button class="iqm-close" data-mock="close" title="退出（Esc）">✕</button>
       </div>
@@ -1075,7 +1079,7 @@
       <div class="iqm-foot">
         ${s.revealed
           ? `<button class="btn small" data-mock="known">${ico('check')} 会了</button>
-             <button class="btn small" data-mock="review">🔁 要复习</button>
+             <button class="btn small" data-mock="review">${ico('refresh')} 要复习</button>
              <span style="flex:1"></span>
              <button class="btn primary" data-mock="next">下一题 →</button>`
           : `<button class="btn primary big" data-mock="reveal">显示答案（空格）</button>
@@ -1086,7 +1090,7 @@
     clearInterval(mockTimerInt);
     mockTimerInt = setInterval(() => {
       const t = document.getElementById('iqmTimer');
-      if (t && iqSession) t.textContent = '⏱ ' + fmtMs(Date.now() - iqSession.startTs);
+      if (t && iqSession) t.innerHTML = ico('clock') + ' ' + fmtMs(Date.now() - iqSession.startTs);
     }, 1000);
 
     el.querySelectorAll('[data-mock]').forEach(btn => {
