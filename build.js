@@ -469,6 +469,7 @@ const IQ_CATS = {
   '捐赠合约、提款方式与工具链': { id: 'pattern', level: 2, desc: 'transfer/send/call、pull 模式、constant/immutable' },
   '常用 ERC / EIP': { id: 'eip', level: 2, desc: 'permit、1155/165/2981、1271、4626、4337' },
   'Go-Ethereum': { id: 'geth', level: 2, desc: '执行层与共识层分工、交易池、MPT 状态根、abigen' },
+  '现货撮合': { id: 'spot', level: 2, desc: '现货撮合手册（cex-go）：订单簿、TIF、资金冻结、幂等与 WAL/Outbox' },
 };
 
 function parseInterview() {
