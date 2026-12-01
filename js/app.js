@@ -62,10 +62,60 @@
     lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     // 开锁：自由模式
     unlock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.8-1.3"/>',
+    // 链环：外部链接
+    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a4 4 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+    // 行情折线：交易所
+    exchange: '<path d="M3 17.5l5.5-5.5 3.5 3 6.5-7"/><polyline points="14.5 8 20 8 20 13.5"/><line x1="3" y1="21" x2="21" y2="21"/>',
+    // 分层文档：标准速查
+    standard: '<path d="M6 3h8l5 5v13H6z"/><polyline points="14 3 14 8 19 8"/><line x1="9" y1="12" x2="16" y2="12"/><line x1="9" y1="16" x2="16" y2="16"/>',
   };
   function ico(name) {
     return `<svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${_ICON_PATHS[name]}</svg>`;
   }
+
+  // ---------- 学习工具箱：课程里学到的概念，在这里有能打开操作的实物 ----------
+  const PROJECTS = [
+    {
+      name: 'cex-go',
+      tagline: '教学用加密货币交易所',
+      kind: '动手实验',
+      icon: 'exchange',
+      stage: 'proj',
+      stageLabel: '搭配阶段 03 · 后端实战',
+      desc: '一个能真正下单的交易所：订单簿按价格优先、时间优先撮合，余额用 decimal 字符串记账而不是 float64。页面可以看完盘口下限价单、看资产，也可以开永续仓和平仓。',
+      features: [
+        '订单簿 + 撮合引擎：每个交易对一个协程，WAL 落盘，现货账本 decimal 记账',
+        '现货 / 永续：限价下单、撤单、资产查询，模拟账户与现货 USDT 分开',
+        'React 盘口：/trade 看盘下单、/orders 委托、/assets 充值、/futures 永续',
+        '测试网配套：ClaimableUSDT 教学币 + LayerZero 跨链 ytUSDT',
+      ],
+      tags: ['Go', '撮合引擎', 'decimal / WAL', 'React', 'Solidity', 'Supabase JWT'],
+      url: 'https://github.com/ustbmz/cex-go',
+      cta: '打开仓库',
+      linkLabel: '项目笔记',
+      repoUrl: 'https://github.com/ustbmz/cex-go/blob/main/%E9%A1%B9%E7%9B%AE%E7%AC%94%E8%AE%B0.md',
+    },
+    {
+      name: 'ERC / EIP 标准速查',
+      tagline: '按真实业务场景组织的标准学习站',
+      kind: '速查手册',
+      icon: 'standard',
+      stage: 'proj',
+      stageLabel: '搭配阶段 04 · 合约实战',
+      desc: '不是按编号背标准，而是先看它在哪个协议里被用、为什么非它不可。14 个常用 ERC/EIP 标准按 DEX / 借贷 / NFT / 钱包 / AI+Web3 五类场景组织，打开就能查。',
+      features: [
+        '14 个标准 × 5 类场景：Uniswap / Aave / OpenSea / MetaMask / Agent 支付',
+        '每个标准含核心接口表、可复制示例、常见踩坑与折叠面试问答',
+        '速查表按场景筛选 + 关键词搜索，附按依赖关系排的学习路径',
+        '15 道自测题即时判分，「已掌握」进度保存在本地',
+      ],
+      tags: ['ERC-20', 'EIP-712', 'ERC-4337', 'ERC-4626', '无构建静态站'],
+      url: 'https://ustbmz.github.io/ERC/',
+      cta: '打开速查站',
+      linkLabel: 'GitHub 仓库',
+      repoUrl: 'https://github.com/ustbmz/ERC',
+    },
+  ];
 
   function saveDoc() { localStorage.setItem(LS_DOC, JSON.stringify(docProgress)); }
   function saveCard() { localStorage.setItem(LS_CARD, JSON.stringify(cardProgress)); }
@@ -230,6 +280,7 @@
     if (hash === '#/home' || hash === '') { currentDocId = null; renderHome(); }
     else if (hash === '#/path') { currentDocId = null; renderPath(); }
     else if (hash === '#/interview') { currentDocId = null; renderInterview(); }
+    else if (hash === '#/projects') { currentDocId = null; renderProjects(); }
     else if (hash.startsWith('#/search/')) { currentDocId = null; renderSearch(decodeURIComponent(hash.slice(9))); }
     else if (m) { currentDocId = m[2]; renderDoc(m[2], m[1] === 'cards'); }
     else { currentDocId = null; renderHome(); }
@@ -254,6 +305,14 @@
         <span class="num">Q</span>
         <span>面试中心</span>
         <span class="iq-nav-count" id="iqNavCount">${iqKnown}/${iqTotal}</span>
+        <span class="arrow">→</span>
+      </div>
+    </div>
+    <div class="nav-chapter path-entry project-entry">
+      <div class="nav-chapter-head ${location.hash === '#/projects' ? 'path-active' : ''}" data-go-project="1">
+        <span class="num">PJ</span>
+        <span>实战项目</span>
+        <span class="nav-cnt">2 个</span>
         <span class="arrow">→</span>
       </div>
     </div>`;
@@ -328,6 +387,8 @@
     if (goPath) goPath.onclick = () => { location.hash = '#/path'; };
     const goIQ = nav.querySelector('[data-go-interview]');
     if (goIQ) goIQ.onclick = () => { location.hash = '#/interview'; };
+    const goProject = nav.querySelector('[data-go-project]');
+    if (goProject) goProject.onclick = () => { location.hash = '#/projects'; };
   }
 
   // ---------- 学习路径 ----------
@@ -480,6 +541,20 @@
     const knownTotal = Object.keys(cardProgress).filter(id => cardProgress[id] === 'known').length;
     const iqCount = (window.__INTERVIEW__ || { questions: [] }).questions.length;
 
+    const projectsHtml = `<div class="home-section-label project-label">实战项目</div>
+      <div class="project-grid">${PROJECTS.map(p => `
+        <a class="project-card" href="${p.url}" target="_blank" rel="noopener noreferrer">
+          <div class="pc-head">
+            <span class="pc-icon">${ico(p.icon)}</span>
+            <span class="pc-name">${p.name}</span>
+            <span class="pc-arrow" aria-hidden="true">↗</span>
+          </div>
+          <div class="pc-tagline">${p.tagline}</div>
+          <div class="pc-desc">${p.desc}</div>
+          <div class="pc-tags">${p.tags.map(t => `<span class="pc-tag">${t}</span>`).join('')}</div>
+          <div class="pc-foot">${ico('link')}${p.linkLabel} · 新窗口打开</div>
+        </a>`).join('')}</div>`;
+
     // 阶段卡瘦身：一条进度条 + 一行状态；零值时不显示数字
     let cardsHtml = C.meta.chapters.map(ch => {
       const st = chapterStats(ch);
@@ -534,12 +609,13 @@
     main.innerHTML = `<div class="main-inner">
       <div class="home-hero">
         <h1><svg width="26" height="26" viewBox="0 0 24 24" fill="none" style="vertical-align:-5px;margin-right:6px" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="lgHero" x1="0" y1="24" x2="24" y2="0" gradientUnits="userSpaceOnUse"><stop style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--accent-2)"/></linearGradient></defs><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" stroke="url(#lgHero)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 11a4 4 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" stroke="url(#lgHero)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>共识笔记 · 区块链开发学习中心</h1>
-        <p>四条学习阶段 + 四个项目拆解 + 面试题库，按课程阶段整理。适合系统复习，也可以直接照着学习。</p>
+        <p>四条学习阶段 + 四个项目拆解 + 面试题库 + 两个实战项目，按课程阶段整理。适合系统复习，也可以直接照着学习。</p>
         <div class="home-meta">${metaLine}</div>
       </div>
       <div class="home-dual">${pathCta}${iqCta}</div>
       <div class="home-section-label">学习阶段</div>
       <div class="chapter-grid">${cardsHtml}</div>
+      ${projectsHtml}
     </div>`;
 
     main.querySelectorAll('[data-go]').forEach(el => {
@@ -549,6 +625,50 @@
     if (cta) cta.onclick = () => { location.hash = '#/path'; };
     const iqCtaEl = main.querySelector('[data-go-interview]');
     if (iqCtaEl) iqCtaEl.onclick = () => { location.hash = '#/interview'; };
+  }
+
+  // ---------- 工具箱（学习中的实用工具） ----------
+  function renderProjects() {
+    const cardsHtml = PROJECTS.map((p, i) => {
+      const stage = C.meta.chapters.find(c => c.num === (i === 0 ? '03' : '04'));
+      const stageDoc = stage && docsById[stage.teacherDocId];
+      const stageHtml = stageDoc
+        ? `<a class="tool-stage" data-go="doc/${stageDoc.id}">${ico('book')}${p.stageLabel} ↗</a>`
+        : `<span class="tool-stage">${p.stageLabel}</span>`;
+      return `<article class="tool-card">
+        <div class="tool-side">
+          <div class="tool-num">0${i + 1}</div>
+          <div class="tool-icon">${ico(p.icon)}</div>
+        </div>
+        <div class="tool-main">
+          <div class="tool-kicker"><span class="tool-kind">${p.kind}</span>${stageHtml}</div>
+          <h2>${p.name}</h2>
+          <div class="tool-tagline">${p.tagline}</div>
+          <p class="tool-desc">${p.desc}</p>
+          <ul class="tool-features">${p.features.map(f => `<li>${ico('check')}<span>${f}</span></li>`).join('')}</ul>
+          <div class="tool-tags">${p.tags.map(t => `<span class="tool-tag">${t}</span>`).join('')}</div>
+        </div>
+        <div class="tool-action">
+          <a class="btn primary tool-cta" href="${p.url}" target="_blank" rel="noopener noreferrer">${p.cta} ↗</a>
+          <a class="tool-repo" href="${p.repoUrl}" target="_blank" rel="noopener noreferrer">${ico('link')}${p.linkLabel}</a>
+        </div>
+      </article>`;
+    }).join('');
+
+    main.innerHTML = `<div class="main-inner tools-wrap">
+      <div class="tools-hero">
+        <div>
+          <h1>${ico('exchange')}工具箱 · 边学边用</h1>
+          <p>课程里读到的概念，在这里有能打开的实物：一个可以下单的交易所，一份随查随用的标准手册。学完一个知识点，就进来点一遍，比只读一遍记得牢。</p>
+        </div>
+        <div class="tools-hero-stat"><b>${PROJECTS.length}</b><span>个工具</span></div>
+      </div>
+      <div class="tools-tip">${ico('pin')}建议配合卡片上的「搭配阶段」使用 —— 先看任务书，再开工具动手验证。</div>
+      ${cardsHtml}
+    </div>`;
+    main.querySelectorAll('[data-go]').forEach(el => {
+      el.onclick = () => { location.hash = '#/' + el.dataset.go; };
+    });
   }
 
   // ---------- 文档页 ----------
