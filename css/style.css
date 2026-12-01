@@ -101,6 +101,17 @@ body {
 .nav-chapter.closed .arrow { transform: rotate(-90deg); }
 .nav-chapter.closed .nav-group, .nav-chapter.closed .nav-doc { display: none; }
 
+/* 工具入口组与课程章节组之间的分隔 */
+.nav-divider {
+  display: flex; align-items: center; gap: 9px;
+  margin: 16px 4px 2px;
+  font-size: 10.5px; font-weight: 600; letter-spacing: .08em;
+  color: var(--text-dim);
+}
+.nav-divider::before, .nav-divider::after {
+  content: ""; flex: 1; height: 1px; background: var(--border);
+}
+
 .nav-group {
   font-size: 11px;
   color: var(--text-dim);

@@ -315,7 +315,8 @@
         <span class="nav-cnt">2 个</span>
         <span class="arrow">→</span>
       </div>
-    </div>`;
+    </div>
+    <div class="nav-divider"><span>课程阶段</span></div>`;
     C.meta.chapters.forEach(ch => {
       const docIds = ch.groups.reduce((a, g) => a.concat(g.docIds), []);
       const done = docIds.filter(id => docProgress[id]).length;
