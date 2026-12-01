@@ -365,8 +365,20 @@
       if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
     }
     nav.querySelectorAll('[data-toggle]').forEach(el => {
-      el.onclick = () => {
+      el.onclick = (e) => {
         const ch = el.dataset.toggle;
+        // 点右侧箭头 = 总开关：当前有展开就全部折叠；已全折叠则恢复展开当前章
+        if (e.target.closest('.arrow')) {
+          const anyOpen = nav.querySelectorAll('.nav-chapter[data-ch]:not(.closed)').length > 0;
+          nav.querySelectorAll('.nav-chapter[data-ch]').forEach(c => {
+            const id = c.dataset.ch;
+            const willOpen = !anyOpen && id === ch;
+            navOpen[id] = willOpen;
+            c.classList.toggle('closed', !willOpen);
+          });
+          saveNav();
+          return;
+        }
         // 手风琴：展开被点的章节，其余章节全部折叠
         nav.querySelectorAll('.nav-chapter[data-ch]').forEach(c => {
           const id = c.dataset.ch;
