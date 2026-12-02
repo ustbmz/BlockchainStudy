@@ -27,7 +27,7 @@
   const LS_CARD = 'bcr_cards_v1';
   const LS_NAV = 'bcr_nav_v1';
   const LS_PATH = 'bcr_path_v1';
-  const LS_IQ = 'bcr_iq_v2';
+  const LS_IQ = 'bcr_iq_v3';
   let docProgress = JSON.parse(localStorage.getItem(LS_DOC) || '{}');
   let cardProgress = JSON.parse(localStorage.getItem(LS_CARD) || '{}');
   let navOpen = JSON.parse(localStorage.getItem(LS_NAV) || '{}');
@@ -889,8 +889,7 @@
   const IQ_NO = {};
   IQ.questions.forEach((q, i) => { IQ_BY_ID[q.id] = q; IQ_NO[q.id] = i + 1; });
   const IQ_COLORS = {
-    spot: '#f08c00', perp: '#6f42c1', project: '#cf222e',
-    chain: '#1a7f37', solidity: '#8250df', go: '#0f6e56', defi: '#e8590c',
+    perp: '#6f42c1', match: '#bc4c00', basic: '#1a7f37',
   };
   const IQ_LV = ['', '基础', '进阶', '深水'];
   let iqFilter = { cat: 'all', level: 0, state: 'all', kw: '' };

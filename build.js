@@ -442,30 +442,23 @@ for (const ch of chapters) {
 }
 
 // ---------- 面试题库 ----------
-// 唯一来源：/Users/cnmz/Study/区块链开发面试题与答案（扩展版）.md（精简版 80 题 / 7 类）
-//   # 标题（忽略）
-//   引言（忽略）
-//   ## 分类名（须在 IQ_CATS 注册，否则整段跳过，如「复习顺序 / 扩展版复习路线」）
-//   ### 编号. 题目
-//   答案正文（无缩进，可含行内代码）
-// 换题、加题只改这份 md，然后 node build.js
-// 题 id 用文档原始编号，增删题不会让后面全部错位
-const INTERVIEW_SRC = process.env.IQ_SRC || '/Users/cnmz/Study/区块链开发面试题与答案（扩展版）.md';
+// 唯一来源：/Users/cnmz/Study/区块链项目面试题与参考答案（面试精选版）.md（48 题 / 3 类）
+//   ## 分组标题（文档内部小节编号有重复，仅作阅读分段，不拿来分分类）
+//   ### 永续 Qn · n. 题目  /  ### 撮合 Qn · n. 题目  /  ### 补充 Qn · n. 题目
+//   答案正文（markdown 段落 / 引用 / 加粗提示）
+// 题 id = 前缀 + Q 编号（pq1 / mq5 / bq55），跨项目唯一，换题不串位
+const INTERVIEW_SRC = process.env.IQ_SRC || '/Users/cnmz/Study/区块链项目面试题与参考答案（面试精选版）.md';
 const INTERVIEW_OUT = path.join(__dirname, 'js', 'interview.js');
 
-// 分类名 → 稳定 id + 显示名 + 默认难度 + 说明（改标题不会打乱配色和本地进度）
-const IQ_CATS = {
-  '一、现货撮合引擎': { id: 'spot', label: '现货撮合引擎', level: 3, desc: '撮合引擎 18 题：架构、订单簿、TIF、资金冻结、幂等与 WAL 恢复' },
-  '二、永续合约交易系统': { id: 'perp', label: '永续合约交易系统', level: 3, desc: '永续合约 17 题：订单流程、幂等一致性、保证金强平、消息与恢复' },
-  '三、项目深挖与表达': { id: 'project', label: '项目深挖与表达', level: 3, desc: '项目深挖 5 题：简历证据、难点复盘、职责边界与面试前核实' },
-  '四、补充基础题：链、交易与工程': { id: 'chain', label: '链、交易与工程', level: 1, desc: '链与交易基础 10 题：重组、双花、gas、WETH、CREATE2 与索引一致性' },
-  '五、补充基础题：Solidity、代币与签名': { id: 'solidity', label: 'Solidity、代币与签名', level: 2, desc: 'Solidity 与安全 10 题：可见性、溢出、签名重放、代理升级与闪电贷' },
-  '六、补充基础题：Go 与撮合实现': { id: 'go', label: 'Go 与撮合实现', level: 2, desc: 'Go 与实现 12 题：并发、channel、定点数、订单簿结构与快照恢复' },
-  '七、补充 DeFi / NFT 专项题（岗位需要时复习）': { id: 'defi', label: 'DeFi / NFT 专项', level: 2, desc: 'DeFi / NFT 专项 8 题：签名单、质押奖励、AMM、TWAP 与授权' },
-};
+// 三大类按题目前缀识别；文档内的小节编号重复，不能当分类 id
+const IQ_CATS = [
+  { id: 'perp', name: '永续合约交易系统', prefix: '永续', idPrefix: 'pq', level: 3, desc: '17 题：订单流程、幂等一致性、保证金强平与恢复' },
+  { id: 'match', name: '高性能撮合引擎', prefix: '撮合', idPrefix: 'mq', level: 3, desc: '25 题：订单簿、TIF、WAL 恢复、账本与队列' },
+  { id: 'basic', name: '关键基础追问', prefix: '补充', idPrefix: 'bq', level: 2, desc: '6 题：签名重放、闪电贷、ecrecover、重入锁与 Go 精度' },
+];
 
 function parseInterview() {
-  const categories = [];
+  const categories = IQ_CATS.map(c => ({ id: c.id, name: c.name, desc: c.desc, count: 0, level: c.level }));
   const questions = [];
   if (!fs.existsSync(INTERVIEW_SRC)) {
     // 源文件缺失时沿用上一次构建结果，避免题库被清空
@@ -480,13 +473,13 @@ function parseInterview() {
   }
 
   const raw = fs.readFileSync(INTERVIEW_SRC, 'utf8').replace(/\r\n/g, '\n');
-  let cat = null, cur = null, inCode = false;
+  let cur = null, inCode = false, curCat = null;
 
   const flush = () => {
     if (cur && cur.q) {
       cur.a = cur.a.join('\n').trim();
       questions.push(cur);
-      if (cat) cat.count++;
+      if (curCat) curCat.count++;
     }
     cur = null;
   };
@@ -494,37 +487,30 @@ function parseInterview() {
   raw.split('\n').forEach(line => {
     if (line.trimStart().startsWith('```')) inCode = !inCode;
     if (!inCode) {
-      const h2 = line.match(/^##\s+(.+)$/);
-      if (h2) {
+      // ## 是文档阅读分段（编号有重复），只结束当前题，不用来分分类
+      if (/^##\s+/.test(line)) { flush(); return; }
+      const qm = line.match(/^###\s+(.+?)\s+Q(\d+)\s*·\s*\d+[.、]\s*(.+)$/);
+      if (qm) {
         flush();
-        const name = h2[1].trim();
-        const conf = IQ_CATS[name];
-        // 未注册的 ## 段（复习顺序、扩展版复习路线等说明）整段跳过
-        cat = conf ? {
-          id: conf.id,
-          name: conf.label || name.replace(/^[一二三四五六七八九十]+、/, ''),
-          desc: conf.desc || '', count: 0, level: conf.level,
-        } : null;
-        if (cat) categories.push(cat);
-        return;
-      }
-      const h3 = line.match(/^###\s+(\d+)[.、]\s+(.+)$/);
-      if (h3 && cat) {
-        flush();
+        const conf = IQ_CATS.find(c => c.prefix === qm[1]);
+        if (!conf) return;
+        curCat = categories.find(c => c.id === conf.id);
         cur = {
-          no: +h3[1], q: h3[2].trim(), a: [],
-          level: cat.level, tags: [], cat: cat.id, catName: cat.name,
+          no: +qm[2], q: qm[3].trim(), a: [],
+          level: conf.level, tags: [], cat: conf.id, catName: conf.name,
         };
         return;
       }
     }
-    // 答案正文无缩进；说明段的文字不收进任何题目
-    if (cur && cat) cur.a.push(line);
+    if (cur) cur.a.push(line);
   });
   flush();
 
-  // 题 id 用文档里的原始编号：增删某一题不会让后面的题全部错位
-  questions.forEach(q => { q.id = 'p' + q.no; });
+  // id = 前缀 + Q 编号：永续/撮合都有 Q1，单靠编号会冲突
+  questions.forEach(q => {
+    const conf = IQ_CATS.find(c => c.id === q.cat);
+    q.id = conf.idPrefix + q.no;
+  });
   return { categories: categories.filter(c => c.count), questions };
 }
 
