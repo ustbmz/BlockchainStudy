@@ -274,7 +274,7 @@
 
   function route() {
     main.onscroll = null; // 清除上一页可能残留的目录滚动监听
-    main.classList.remove('has-doc-toc');
+    main.classList.remove('has-doc-toc', 'iq-active');
     const hash = location.hash || '#/home';
     const m = hash.match(/^#\/(doc|cards)\/(.+)$/);
     if (hash === '#/home' || hash === '') { currentDocId = null; renderHome(); }
@@ -992,6 +992,7 @@
   }
 
   function renderInterview() {
+    main.classList.add('iq-active');
     const s = iqStats();
     const catChips = [{ id: 'all', name: '全部', count: s.total }, ...IQ.categories]
       .map(c => `<button class="iq-chip ${iqFilter.cat === c.id ? 'active' : ''}" data-cat="${c.id}">

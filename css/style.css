@@ -721,7 +721,9 @@ a.tool-stage:hover { color: var(--accent); border-color: var(--accent); }
 .nav-chapter.project-entry { margin-top: 0; margin-bottom: 8px; }
 .nav-chapter.project-entry .nav-chapter-head .num { background: color-mix(in srgb, var(--accent-2) 14%, transparent); color: var(--accent-2); }
 
-.iq-wrap { max-width: 980px; }
+/* 面试页：取消 #main 顶部留白，让吸顶工具栏贴死顶部，避免滚动内容从 padding 带漏出 */
+#main.iq-active { padding-top: 0; }
+.iq-wrap { max-width: 980px; padding-top: 24px; }
 .iq-hero { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 8px; }
 .iq-hero h1 { font-size: 26px; margin-bottom: 8px; }
 .iq-hero p { color: var(--text-dim); font-size: 14px; max-width: 620px; }
