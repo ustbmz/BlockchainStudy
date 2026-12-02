@@ -442,36 +442,26 @@ for (const ch of chapters) {
 }
 
 // ---------- 面试题库 ----------
-// 唯一来源：ProjectBreakdown/区块链拆解项目面试题.md
+// 唯一来源：/Users/cnmz/Study/区块链开发面试题与答案（扩展版）.md（精简版 80 题 / 7 类）
 //   # 标题（忽略）
 //   引言（忽略）
-//   ## 分类名
-//   1. 题目
-//      答案段落（缩进 3 空格，可多段）
+//   ## 分类名（须在 IQ_CATS 注册，否则整段跳过，如「复习顺序 / 扩展版复习路线」）
+//   ### 编号. 题目
+//   答案正文（无缩进，可含行内代码）
 // 换题、加题只改这份 md，然后 node build.js
-const INTERVIEW_SRC = process.env.IQ_SRC || '/Users/cnmz/Study/ProjectBreakdown/区块链面试题.md';
+// 题 id 用文档原始编号，增删题不会让后面全部错位
+const INTERVIEW_SRC = process.env.IQ_SRC || '/Users/cnmz/Study/区块链开发面试题与答案（扩展版）.md';
 const INTERVIEW_OUT = path.join(__dirname, 'js', 'interview.js');
 
-// 分类名 → 稳定 id + 默认难度 + 兜底说明（改标题不会打乱配色和本地进度）
+// 分类名 → 稳定 id + 显示名 + 默认难度 + 说明（改标题不会打乱配色和本地进度）
 const IQ_CATS = {
-  '四套拆解': { id: 'projects', level: 3, desc: '四套拆解各留一个判断，考的是「为什么这么设计」' },
-  '区块链基础': { id: 'chain', level: 1, desc: '链上账本的基本盘：区块、UTXO、共识、双花' },
-  '以太坊交易': { id: 'ethtx', level: 1, desc: '从钱包到上链，交易生命周期里的每个字段' },
-  'Solidity': { id: 'solidity', level: 2, desc: '语言与安全：存储位置、可见性、重入、升级' },
-  '代币标准': { id: 'token', level: 1, desc: 'ERC20 / ERC721 的语义和常见坑' },
-  '签名、预言机与安全': { id: 'security', level: 2, desc: '签名重放、预言机操纵、抢跑与随机数' },
-  '工程': { id: 'eng', level: 2, desc: '本地链、部署、索引、私钥管理' },
-  'Go': { id: 'go', level: 2, desc: '撮合引擎用到的并发与工程细节' },
-  'MetaNodeStake（质押挖矿）': { id: 'stake', level: 3, desc: '多池质押记账：accRps、水位、锁定队列、代理升级' },
-  'Uniswap V2': { id: 'univ2', level: 3, desc: '恒定乘积 AMM：滑点、LP、闪电换币、TWAP 预言机' },
-  'Uniswap V3': { id: 'univ3', level: 3, desc: '集中流动性：tick、区间订单、mint/burn/collect' },
-  'NFT 拍卖作业': { id: 'auction', level: 3, desc: '多币种出价折算美元、预言机快照、UUPS 升级' },
-  '捐赠合约、提款方式与工具链': { id: 'pattern', level: 2, desc: 'transfer/send/call、pull 模式、constant/immutable' },
-  '常用 ERC / EIP': { id: 'eip', level: 2, desc: 'permit、1155/165/2981、1271、4626、4337' },
-  'Go-Ethereum': { id: 'geth', level: 2, desc: '执行层与共识层分工、交易池、MPT 状态根、abigen' },
-  '现货撮合': { id: 'spot', level: 2, desc: '现货撮合手册（cex-go）：订单簿、TIF、资金冻结、幂等与 WAL/Outbox' },
-  '撮合引擎（cex-go）': { id: 'match', level: 3, desc: '撮合核心 31 题：架构、订单簿规则、WAL 恢复、账本与引擎队列' },
-  '永续合约系统': { id: 'perp', level: 3, desc: '永续合约 20 题：订单流程、幂等一致性、保证金强平、Redis 与恢复' },
+  '一、现货撮合引擎': { id: 'spot', label: '现货撮合引擎', level: 3, desc: '撮合引擎 18 题：架构、订单簿、TIF、资金冻结、幂等与 WAL 恢复' },
+  '二、永续合约交易系统': { id: 'perp', label: '永续合约交易系统', level: 3, desc: '永续合约 17 题：订单流程、幂等一致性、保证金强平、消息与恢复' },
+  '三、项目深挖与表达': { id: 'project', label: '项目深挖与表达', level: 3, desc: '项目深挖 5 题：简历证据、难点复盘、职责边界与面试前核实' },
+  '四、补充基础题：链、交易与工程': { id: 'chain', label: '链、交易与工程', level: 1, desc: '链与交易基础 10 题：重组、双花、gas、WETH、CREATE2 与索引一致性' },
+  '五、补充基础题：Solidity、代币与签名': { id: 'solidity', label: 'Solidity、代币与签名', level: 2, desc: 'Solidity 与安全 10 题：可见性、溢出、签名重放、代理升级与闪电贷' },
+  '六、补充基础题：Go 与撮合实现': { id: 'go', label: 'Go 与撮合实现', level: 2, desc: 'Go 与实现 12 题：并发、channel、定点数、订单簿结构与快照恢复' },
+  '七、补充 DeFi / NFT 专项题（岗位需要时复习）': { id: 'defi', label: 'DeFi / NFT 专项', level: 2, desc: 'DeFi / NFT 专项 8 题：签名单、质押奖励、AMM、TWAP 与授权' },
 };
 
 function parseInterview() {
@@ -490,14 +480,13 @@ function parseInterview() {
   }
 
   const raw = fs.readFileSync(INTERVIEW_SRC, 'utf8').replace(/\r\n/g, '\n');
-  let cat = null, cur = null, inCode = false, descBuf = [];
+  let cat = null, cur = null, inCode = false;
 
   const flush = () => {
     if (cur && cur.q) {
-      // 答案段落在原文里缩进 3~4 空格，交给 markdown 渲染前先去掉这层缩进
-      cur.a = cur.a.map(l => l.replace(/^ {1,4}(?=\S)/, '')).join('\n').trim();
+      cur.a = cur.a.join('\n').trim();
       questions.push(cur);
-      cat.count++;
+      if (cat) cat.count++;
     }
     cur = null;
   };
@@ -509,31 +498,33 @@ function parseInterview() {
       if (h2) {
         flush();
         const name = h2[1].trim();
-        const conf = IQ_CATS[name] || { id: name.toLowerCase().replace(/\s+/g, '-'), level: 2, desc: '' };
-        cat = { id: conf.id, name, desc: '', count: 0, level: conf.level, _desc: conf.desc };
-        descBuf = [];
-        categories.push(cat);
+        const conf = IQ_CATS[name];
+        // 未注册的 ## 段（复习顺序、扩展版复习路线等说明）整段跳过
+        cat = conf ? {
+          id: conf.id,
+          name: conf.label || name.replace(/^[一二三四五六七八九十]+、/, ''),
+          desc: conf.desc || '', count: 0, level: conf.level,
+        } : null;
+        if (cat) categories.push(cat);
         return;
       }
-      const qm = line.match(/^(\d+)[.、]\s+(.+)$/);
-      if (qm && cat) {
-        if (!cat.desc) cat.desc = descBuf.length ? descBuf.join(' ') : (cat._desc || '');
+      const h3 = line.match(/^###\s+(\d+)[.、]\s+(.+)$/);
+      if (h3 && cat) {
         flush();
         cur = {
-          no: +qm[1], q: qm[2].trim(), a: [],
+          no: +h3[1], q: h3[2].trim(), a: [],
           level: cat.level, tags: [], cat: cat.id, catName: cat.name,
         };
         return;
       }
     }
-    if (cur) cur.a.push(line);
-    else if (cat && line.trim() && !line.trim().startsWith('#')) descBuf.push(line.trim());
+    // 答案正文无缩进；说明段的文字不收进任何题目
+    if (cur && cat) cur.a.push(line);
   });
   flush();
 
   // 题 id 用文档里的原始编号：增删某一题不会让后面的题全部错位
   questions.forEach(q => { q.id = 'p' + q.no; });
-  categories.forEach(c => { delete c._desc; });
   return { categories: categories.filter(c => c.count), questions };
 }
 
