@@ -889,7 +889,7 @@
   const IQ_NO = {};
   IQ.questions.forEach((q, i) => { IQ_BY_ID[q.id] = q; IQ_NO[q.id] = i + 1; });
   const IQ_COLORS = {
-    perpTalk: '#8250df', matchTalk: '#bf8700',
+    perpTalk: '#8250df', matchTalk: '#bf8700', chat: '#1a7f37',
   };
   const IQ_LV = ['', '基础', '进阶', '深水'];
   let iqFilter = { cat: 'all', state: 'all', kw: '' };
@@ -1006,7 +1006,7 @@
       <div class="iq-hero">
         <div class="iq-hero-left">
           <h1>${ico('quiz')}面试中心</h1>
-          <p>永续合约与撮合引擎两套项目的口述精讲：第一人称完整答案 + 连环追问 + 边界故障推演。<b style="color:#a40e26">🔥 必问</b> / <b style="color:#9a6700">⭐ 高频</b> 是面试大概率考点，优先准备。先自己开口答，再展开对照；掌握度记在本地。</p>
+          <p>永续合约与撮合引擎两套项目的口述精讲，另加一组面试官按简历追问的 chat 题：第一人称完整答案 + 连环追问 + 边界故障推演。<b style="color:#a40e26">🔥 必问</b> / <b style="color:#9a6700">⭐ 高频</b> 是面试大概率考点，优先准备。先自己开口答，再展开对照；掌握度记在本地。</p>
         </div>
         <div class="iq-hero-right">
           <div class="iq-ring-wrap">

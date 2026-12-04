@@ -579,8 +579,56 @@ function parseTalkDoc(conf) {
   };
 }
 
-// 面试中心只保留 sources/interview/ 下的两份口述精讲题库：
-// 原「问答精选」题库（perp/match/basic 48 题）已按要求清空，不再纳入产物。
+// chat 面试题：面试官按简历追问的题（一面 7 + 二面 10）
+// 格式：`## 问题 N：题目` + `**面试官：** ...` + `**回答：**` + 正文；`---` 分隔题，`# 一面/# 二面` 是大节标题
+const CHAT_DOC = {
+  file: '/Users/cnmz/Study/cex-go/chat面试题.md',
+  id: 'chat', name: 'chat 面试题', idPrefix: 'cq',
+  desc: '17 题：面试官按简历追问，一面 7 题 + 二面 10 题', level: 3,
+};
+function parseChatDoc(conf) {
+  if (!fs.existsSync(conf.file)) {
+    console.warn(`[warn] chat 面试题文档缺失：${conf.file}`);
+    return null;
+  }
+  const raw = fs.readFileSync(conf.file, 'utf8').replace(/\r\n/g, '\n');
+  const questions = [];
+  let cur = null;
+  const flush = () => {
+    if (!cur) return;
+    cur.a = cur.a.join('\n').trim();
+    if (cur.q && cur.a) questions.push(cur);
+    cur = null;
+  };
+  raw.split('\n').forEach(line => {
+    const qm = line.match(/^##\s+问题\s+(\d+)[：:]\s*(.+)$/);
+    if (qm) {
+      flush();
+      const no = +qm[1];
+      cur = {
+        no, q: qm[2].trim(), a: [],
+        level: conf.level, tags: [], cat: conf.id, catName: conf.name,
+        id: conf.idPrefix + no, hot: 0,
+      };
+      return;
+    }
+    if (cur) {
+      if (/^#{1,2}\s/.test(line)) { flush(); return; }  // # 一面 / # 二面 结束本题
+      const t = line.trim();
+      if (t === '---') return;                          // 分隔线
+      if (/^\*\*面试官：\*\*/.test(t)) return;           // 面试官行与题干重复，去掉
+      if (/^\*\*回答：\*\*/.test(t)) return;             // 答案引导词，去掉
+      cur.a.push(line);
+    }
+  });
+  flush();
+  return {
+    category: { id: conf.id, name: conf.name, desc: conf.desc, count: questions.length, level: conf.level },
+    questions,
+  };
+}
+
+// 面试中心 = 两份口述精讲题库 + chat 面试题；原「问答精选」题库（48 题）不再纳入产物。
 const interview = { categories: [], questions: [] };
 TALK_DOCS.forEach(conf => {
   const parsed = parseTalkDoc(conf);
@@ -588,6 +636,11 @@ TALK_DOCS.forEach(conf => {
   interview.categories.push(parsed.category);
   interview.questions.push(...parsed.questions);
 });
+const chatParsed = parseChatDoc(CHAT_DOC);
+if (chatParsed && chatParsed.questions.length) {
+  interview.categories.push(chatParsed.category);
+  interview.questions.push(...chatParsed.questions);
+}
 const interviewPayload = {
   builtAt: new Date().toISOString().slice(0, 10),
   categories: interview.categories,
