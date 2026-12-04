@@ -514,7 +514,80 @@ function parseInterview() {
   return { categories: categories.filter(c => c.count), questions };
 }
 
-const interview = parseInterview();
+// ---------- 口述精讲题库（面试者第一人称答案 + 追问）----------
+// 来源：sources/interview/ 下的两份文档，题目格式 `### Qn. 题目`，正文为「我的回答 / 追问」。
+const TALK_DOCS = [
+  {
+    file: path.join(__dirname, 'sources', 'interview', '永续合约_面试题含答案.md'),
+    id: 'perpTalk', name: '永续合约·口述精讲', idPrefix: 'pt',
+    desc: '31 题：第一人称口述答案 + 连环追问', level: 3,
+    // 面试高频标记：2 = 必问（考察意图明确写「必问/核心/必考」），1 = 高频
+    hot: {
+      2: [1, 4, 8, 9, 10, 14, 17],
+      1: [5, 6, 7, 13, 21, 24],
+    },
+  },
+  {
+    file: path.join(__dirname, 'sources', 'interview', '撮合引擎_面试题含答案.md'),
+    id: 'matchTalk', name: '撮合引擎·口述精讲', idPrefix: 'mt',
+    desc: '32 题：订单簿、撮合规则、WAL 与账本结算', level: 3,
+    hot: {
+      2: [1, 2, 4, 5, 11, 15],
+      1: [8, 9, 13, 16, 17, 27, 29, 31],
+    },
+  },
+];
+
+function parseTalkDoc(conf) {
+  if (!fs.existsSync(conf.file)) {
+    console.warn(`[warn] 口述精讲题库文档缺失：${conf.file}`);
+    return null;
+  }
+  const raw = fs.readFileSync(conf.file, 'utf8').replace(/\r\n/g, '\n');
+  const questions = [];
+  let cur = null;
+  const flush = () => {
+    if (!cur) return;
+    cur.a = cur.a.join('\n').trim();
+    if (cur.q && cur.a) questions.push(cur);
+    cur = null;
+  };
+  raw.split('\n').forEach(line => {
+    const qm = line.match(/^###\s+Q(\d+)(?:（[^）]*）)?\.\s*(.+)$/);
+    if (qm) {
+      flush();
+      const no = +qm[1];
+      cur = {
+        no, q: qm[2].trim(), a: [],
+        level: conf.level, tags: [], cat: conf.id, catName: conf.name,
+        id: conf.idPrefix + qm[1],
+        hot: (conf.hot && conf.hot[2] || []).includes(no) ? 2
+          : (conf.hot && conf.hot[1] || []).includes(no) ? 1 : 0,
+      };
+      return;
+    }
+    if (cur) {
+      if (/^##\s+/.test(line)) { flush(); return; } // 遇到下一个大章节（如附录）结束本题
+      if (line.trim() === '---') return;            // 分隔线不进答案
+      cur.a.push(line);
+    }
+  });
+  flush();
+  return {
+    category: { id: conf.id, name: conf.name, desc: conf.desc, count: questions.length, level: conf.level },
+    questions,
+  };
+}
+
+// 面试中心只保留 sources/interview/ 下的两份口述精讲题库：
+// 原「问答精选」题库（perp/match/basic 48 题）已按要求清空，不再纳入产物。
+const interview = { categories: [], questions: [] };
+TALK_DOCS.forEach(conf => {
+  const parsed = parseTalkDoc(conf);
+  if (!parsed || !parsed.questions.length) return;
+  interview.categories.push(parsed.category);
+  interview.questions.push(...parsed.questions);
+});
 const interviewPayload = {
   builtAt: new Date().toISOString().slice(0, 10),
   categories: interview.categories,

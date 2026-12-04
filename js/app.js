@@ -889,10 +889,10 @@
   const IQ_NO = {};
   IQ.questions.forEach((q, i) => { IQ_BY_ID[q.id] = q; IQ_NO[q.id] = i + 1; });
   const IQ_COLORS = {
-    perp: '#6f42c1', match: '#bc4c00', basic: '#1a7f37',
+    perpTalk: '#8250df', matchTalk: '#bf8700',
   };
   const IQ_LV = ['', '基础', '进阶', '深水'];
-  let iqFilter = { cat: 'all', level: 0, state: 'all', kw: '' };
+  let iqFilter = { cat: 'all', state: 'all', kw: '' };
   let iqSession = null;
 
   function iqStats() {
@@ -906,7 +906,6 @@
     const kw = iqFilter.kw.trim().toLowerCase();
     return IQ.questions.filter(q => {
       if (iqFilter.cat !== 'all' && q.cat !== iqFilter.cat) return false;
-      if (iqFilter.level && q.level !== iqFilter.level) return false;
       const st = iqProgress[q.id] || 'todo';
       if (iqFilter.state !== 'all' && st !== iqFilter.state) return false;
       if (kw) {
@@ -921,10 +920,12 @@
     const st = iqProgress[q.id] || 'todo';
     const stTag = st === 'known' ? '<span class="iq-st known">已掌握</span>'
       : st === 'review' ? '<span class="iq-st review">待复习</span>' : '';
-    return `<div class="iq-card ${st}" data-qid="${q.id}">
+    const hotTag = q.hot === 2 ? '<span class="iq-hot hot-2">🔥 必问</span>'
+      : q.hot === 1 ? '<span class="iq-hot hot-1">⭐ 高频</span>' : '';
+    return `<div class="iq-card ${st} ${q.hot ? 'hot-' + q.hot : ''}" data-qid="${q.id}">
       <div class="iq-q" data-toggle="1">
         <span class="iq-num">${IQ_NO[q.id]}</span>
-        <span class="iq-qtext">${escapeHtml(q.q)}</span>
+        <span class="iq-qtext">${hotTag}${escapeHtml(q.q)}</span>
         <span class="iq-badges">
           <span class="iq-lv lv-${q.level}">${IQ_LV[q.level]}</span>${stTag}
         </span>
@@ -998,8 +999,6 @@
       .map(c => `<button class="iq-chip ${iqFilter.cat === c.id ? 'active' : ''}" data-cat="${c.id}">
         ${c.id === 'all' ? '' : `<span class="iq-dot" style="background:${IQ_COLORS[c.id] || '#57606a'}"></span>`}${c.name}
         <span class="iq-chip-n">${c.count}</span></button>`).join('');
-    const lvChips = [[0, '全部'], [1, '基础'], [2, '进阶'], [3, '深水']]
-      .map(([v, l]) => `<button class="iq-chip sm ${iqFilter.level === v ? 'active' : ''}" data-lv="${v}">${l}</button>`).join('');
     const stChips = [['all', '全部'], ['todo', '未掌握'], ['known', '已掌握'], ['review', '待复习']]
       .map(([v, l]) => `<button class="iq-chip sm ${iqFilter.state === v ? 'active' : ''}" data-st="${v}">${l}</button>`).join('');
 
@@ -1007,7 +1006,7 @@
       <div class="iq-hero">
         <div class="iq-hero-left">
           <h1>${ico('quiz')}面试中心</h1>
-          <p>四套项目拆解各留一个判断，加上区块链开发岗的常见题。先自己回答，再展开对照；标记「已掌握」的会记在本地。</p>
+          <p>永续合约与撮合引擎两套项目的口述精讲：第一人称完整答案 + 连环追问 + 边界故障推演。<b style="color:#a40e26">🔥 必问</b> / <b style="color:#9a6700">⭐ 高频</b> 是面试大概率考点，优先准备。先自己开口答，再展开对照；掌握度记在本地。</p>
         </div>
         <div class="iq-hero-right">
           <div class="iq-ring-wrap">
@@ -1024,8 +1023,6 @@
       <div class="iq-toolbar">
         <div class="iq-chip-row" id="iqCatRow">${catChips}</div>
         <div class="iq-toolbar-2">
-          <div class="iq-chip-row">${lvChips}</div>
-          <span class="iq-sep"></span>
           <div class="iq-chip-row">${stChips}</div>
           <span style="flex:1"></span>
           <input class="iq-search" id="iqSearch" type="text" placeholder="搜题目 / 标签…" value="${escapeHtml(iqFilter.kw)}">
@@ -1040,9 +1037,6 @@
 
     main.querySelectorAll('[data-cat]').forEach(el => {
       el.onclick = () => { iqFilter.cat = el.dataset.cat; renderInterview(); };
-    });
-    main.querySelectorAll('[data-lv]').forEach(el => {
-      el.onclick = () => { iqFilter.level = +el.dataset.lv; renderInterview(); };
     });
     main.querySelectorAll('[data-st]').forEach(el => {
       el.onclick = () => { iqFilter.state = el.dataset.st; renderInterview(); };
@@ -1205,6 +1199,7 @@
           <span class="iq-dot" style="background:${IQ_COLORS[q.cat] || '#57606a'}"></span>
           <span>${q.catName}</span>
           <span class="iq-lv lv-${q.level}">${IQ_LV[q.level]}</span>
+          ${q.hot === 2 ? '<span class="iq-hot hot-2">🔥 必问</span>' : q.hot === 1 ? '<span class="iq-hot hot-1">⭐ 高频</span>' : ''}
           ${q.tags.slice(0, 3).map(t => `<span class="iq-tag">${escapeHtml(t)}</span>`).join('')}
         </div>
         <h2 class="iqm-q">${escapeHtml(q.q)}</h2>
