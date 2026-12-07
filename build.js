@@ -514,133 +514,144 @@ function parseInterview() {
   return { categories: categories.filter(c => c.count), questions };
 }
 
-// ---------- 口述精讲题库（面试者第一人称答案 + 追问）----------
-// 来源：sources/interview/ 下的两份文档，题目格式 `### Qn. 题目`，正文为「我的回答 / 追问」。
-const TALK_DOCS = [
-  {
-    file: path.join(__dirname, 'sources', 'interview', '永续合约_面试题含答案.md'),
-    id: 'perpTalk', name: '永续合约·口述精讲', idPrefix: 'pt',
-    desc: '31 题：第一人称口述答案 + 连环追问', level: 3,
-    // 面试高频标记：2 = 必问（考察意图明确写「必问/核心/必考」），1 = 高频
-    hot: {
-      2: [1, 4, 8, 9, 10, 14, 17],
-      1: [5, 6, 7, 13, 21, 24],
-    },
-  },
-  {
-    file: path.join(__dirname, 'sources', 'interview', '撮合引擎_面试题含答案.md'),
-    id: 'matchTalk', name: '撮合引擎·口述精讲', idPrefix: 'mt',
-    desc: '32 题：订单簿、撮合规则、WAL 与账本结算', level: 3,
-    hot: {
-      2: [1, 2, 4, 5, 11, 15],
-      1: [8, 9, 13, 16, 17, 27, 29, 31],
-    },
-  },
+// ---------- 面试题库（精简版）----------
+// 唯一来源：/Users/cnmz/Study/cex-go/chat面试题-精简版.md
+// 格式：`# 主题` 分大类，`## N. 题目` 起题，正文为 markdown 段落/代码块/公式，`---` 为分隔线。
+// 按文档 5 个主题分 5 类：永续 1-5 / 撮合 6-12 / 幂等 13 / 日志与恢复 14-18 / 账本 19-20。
+// 题 id = q + 文档题号（q1..q20），跨分类唯一。
+const BRIEF_DOC = '/Users/cnmz/Study/cex-go/chat面试题-精简版.md';
+const BRIEF_CATS = [
+  { id: 'perp',  section: '永续',       name: '永续合约',   idPrefix: 'p',  desc: '5 题：标记价、指数价、保证金与资金费率', level: 3 },
+  { id: 'match', section: '撮合',       name: '撮合引擎',   idPrefix: 'm',  desc: '7 题：订单簿、TIF、并发、公平与延迟定位', level: 3 },
+  { id: 'idem',  section: '幂等',       name: '幂等',       idPrefix: 'i',  desc: '1 题：重复下单的幂等与唯一约束', level: 3 },
+  { id: 'wal',   section: '日志与恢复', name: '日志与恢复', idPrefix: 'w',  desc: '5 题：WAL 持久化、崩溃恢复、重放与一致性校验', level: 3 },
+  { id: 'ledger',section: '账本',       name: '账本',       idPrefix: 'l',  desc: '2 题：结算失败与簿账一致性', level: 3 },
+];
+// 必问/高频标记：按 20 题内容重要性挑选（2=必问，1=高频）
+const BRIEF_HOT = {
+  2: [1, 5, 6, 8, 13, 16, 19],
+  1: [2, 4, 7, 10, 12, 14, 20],
+};
+
+function parseBriefDoc() {
+  if (!fs.existsSync(BRIEF_DOC)) {
+    console.warn(`[warn] 精简版面试题库文档缺失：${BRIEF_DOC}`);
+    return { categories: [], questions: [] };
+  }
+  const raw = fs.readFileSync(BRIEF_DOC, 'utf8').replace(/\r\n/g, '\n');
+  const categories = BRIEF_CATS.map(c => ({ id: c.id, name: c.name, desc: c.desc, count: 0, level: c.level }));
+  const questions = [];
+  let curCat = null, curConf = null, cur = null, inCode = false;
+  const flush = () => {
+    if (cur && cur.q && cur.a.join('\n').trim()) {
+      cur.a = cur.a.join('\n').trim();
+      questions.push(cur);
+      if (curCat) curCat.count++;
+    }
+    cur = null;
+  };
+  raw.split('\n').forEach(line => {
+    if (line.trimStart().startsWith('```')) inCode = !inCode;
+    if (!inCode) {
+      // # 主题：切换分类（文档顶部大标题不是主题，匹配不到就忽略）
+      const hm = line.match(/^#\s+(.+)$/);
+      if (hm) {
+        flush();
+        const conf = BRIEF_CATS.find(c => c.section === hm[1].trim());
+        curCat = conf ? categories.find(c => c.id === conf.id) : null;
+        if (conf) curConf = conf;
+        return;
+      }
+      // ## N. 题目：起新题
+      const qm = line.match(/^##\s+(\d+)[.、]\s*(.+)$/);
+      if (qm && curCat) {
+        flush();
+        const no = +qm[1];
+        cur = {
+          no, q: qm[2].trim(), a: [],
+          level: curConf.level, tags: [], cat: curCat.id, catName: curConf.name,
+          id: curConf.idPrefix + no,
+          hot: (BRIEF_HOT[2] || []).includes(no) ? 2 : (BRIEF_HOT[1] || []).includes(no) ? 1 : 0,
+        };
+        return;
+      }
+    }
+    if (cur) {
+      if (line.trim() === '---') return;   // 分隔线不进答案
+      cur.a.push(line);
+    }
+  });
+  flush();
+  return { categories: categories.filter(c => c.count), questions };
+}
+// ---------- 面试题库（简历最终版，23 题 / 5 章节）----------
+// 唯一来源：简历面试最终版 md，按文档 5 个章节分 5 类。
+//   ## 一、经历与项目概况 等章节标题：切换分类
+//   ### N. 题目：起新题（N 为全局 1..23）
+//   答案正文：markdown 段落 / 行内代码 / 加粗
+//   ## 面试前请按真实项目补齐：清单，不进题库
+// 题 id = q + 全局题号（q1..q23），跨分类唯一。
+const FINAL_DOC = process.env.FINAL_IQ_SRC || '/Users/cnmz/Desktop/毛喆-区块链开发工程师-面试最终版.md';
+const FINAL_CATS = [
+  { id: 'intro', section: '一、经历与项目概况',   name: '经历与项目',   idPrefix: 'q',  desc: '3 题：自我介绍、项目职责、经验迁移', level: 3 },
+  { id: 'match', section: '二、现货撮合与可靠性', name: '现货撮合',     idPrefix: 'q',  desc: '9 题：订单流程、订单簿、幂等、WAL 恢复与账本', level: 3 },
+  { id: 'perp',  section: '三、永续合约与风控',   name: '永续与风控',   idPrefix: 'q',  desc: '7 题：指数价/标记价、资金费率、保证金、权益与强平', level: 3 },
+  { id: 'chain', section: '四、区块链与智能合约', name: '区块链与合约', idPrefix: 'q',  desc: '3 题：链上链下职责、事件监听与合约安全', level: 3 },
+  { id: 'fin',   section: '五、金融项目与交付',   name: '金融与交付',   idPrefix: 'q',  desc: '4 题：Gas、跨境结算、技术难点与能力提升', level: 3 },
 ];
 
-function parseTalkDoc(conf) {
-  if (!fs.existsSync(conf.file)) {
-    console.warn(`[warn] 口述精讲题库文档缺失：${conf.file}`);
-    return null;
+function parseFinalDoc() {
+  if (!fs.existsSync(FINAL_DOC)) {
+    console.warn(`[warn] 简历最终版面试题库缺失：${FINAL_DOC}`);
+    return { categories: [], questions: [] };
   }
-  const raw = fs.readFileSync(conf.file, 'utf8').replace(/\r\n/g, '\n');
+  const raw = fs.readFileSync(FINAL_DOC, 'utf8').replace(/\r\n/g, '\n');
+  const categories = FINAL_CATS.map(c => ({ id: c.id, name: c.name, desc: c.desc, count: 0, level: c.level }));
   const questions = [];
-  let cur = null;
+  let curCat = null, curConf = null, cur = null, stopped = false;
+
   const flush = () => {
-    if (!cur) return;
-    cur.a = cur.a.join('\n').trim();
-    if (cur.q && cur.a) questions.push(cur);
+    if (cur && cur.q && cur.a.join('\n').trim()) {
+      cur.a = cur.a.join('\n').trim();
+      questions.push(cur);
+      if (curCat) curCat.count++;
+    }
     cur = null;
   };
+
   raw.split('\n').forEach(line => {
-    const qm = line.match(/^###\s+Q(\d+)(?:（[^）]*）)?\.\s*(.+)$/);
-    if (qm) {
+    if (stopped) return;
+    // 文末清单：停止收集
+    if (/^##\s+面试前请按真实项目补齐/.test(line)) { flush(); stopped = true; return; }
+    // ## 章节标题：切换分类（匹配不到就忽略，如文档大标题 # 与清单）
+    const hm = line.match(/^##\s+(.+)$/);
+    if (hm) {
+      flush();
+      const conf = FINAL_CATS.find(c => c.section === hm[1].trim());
+      curCat = conf ? categories.find(c => c.id === conf.id) : null;
+      if (conf) curConf = conf;
+      return;
+    }
+    // ### N. 题目：起新题（全局编号）
+    const qm = line.match(/^###\s+(\d+)[.、]\s*(.+)$/);
+    if (qm && curCat) {
       flush();
       const no = +qm[1];
       cur = {
+        // 新题库无难度标注：level 统一 0（渲染层隐藏难度徽章），不编造
         no, q: qm[2].trim(), a: [],
-        level: conf.level, tags: [], cat: conf.id, catName: conf.name,
-        id: conf.idPrefix + qm[1],
-        hot: (conf.hot && conf.hot[2] || []).includes(no) ? 2
-          : (conf.hot && conf.hot[1] || []).includes(no) ? 1 : 0,
+        level: 0, tags: [], cat: curCat.id, catName: curConf.name,
+        id: curConf.idPrefix + no,
+        hot: 0,
       };
       return;
     }
-    if (cur) {
-      if (/^##\s+/.test(line)) { flush(); return; } // 遇到下一个大章节（如附录）结束本题
-      if (line.trim() === '---') return;            // 分隔线不进答案
-      cur.a.push(line);
-    }
+    if (cur) cur.a.push(line);
   });
   flush();
-  return {
-    category: { id: conf.id, name: conf.name, desc: conf.desc, count: questions.length, level: conf.level },
-    questions,
-  };
+  return { categories: categories.filter(c => c.count), questions };
 }
-
-// chat 面试题：面试官按简历追问的题（一面 7 + 二面 10）
-// 格式：`## 问题 N：题目` + `**面试官：** ...` + `**回答：**` + 正文；`---` 分隔题，`# 一面/# 二面` 是大节标题
-const CHAT_DOC = {
-  file: '/Users/cnmz/Study/cex-go/chat面试题.md',
-  id: 'chat', name: 'chat 面试题', idPrefix: 'cq',
-  desc: '17 题：面试官按简历追问，一面 7 题 + 二面 10 题', level: 3,
-};
-function parseChatDoc(conf) {
-  if (!fs.existsSync(conf.file)) {
-    console.warn(`[warn] chat 面试题文档缺失：${conf.file}`);
-    return null;
-  }
-  const raw = fs.readFileSync(conf.file, 'utf8').replace(/\r\n/g, '\n');
-  const questions = [];
-  let cur = null;
-  const flush = () => {
-    if (!cur) return;
-    cur.a = cur.a.join('\n').trim();
-    if (cur.q && cur.a) questions.push(cur);
-    cur = null;
-  };
-  raw.split('\n').forEach(line => {
-    const qm = line.match(/^##\s+问题\s+(\d+)[：:]\s*(.+)$/);
-    if (qm) {
-      flush();
-      const no = +qm[1];
-      cur = {
-        no, q: qm[2].trim(), a: [],
-        level: conf.level, tags: [], cat: conf.id, catName: conf.name,
-        id: conf.idPrefix + no, hot: 0,
-      };
-      return;
-    }
-    if (cur) {
-      if (/^#{1,2}\s/.test(line)) { flush(); return; }  // # 一面 / # 二面 结束本题
-      const t = line.trim();
-      if (t === '---') return;                          // 分隔线
-      if (/^\*\*面试官：\*\*/.test(t)) return;           // 面试官行与题干重复，去掉
-      if (/^\*\*回答：\*\*/.test(t)) return;             // 答案引导词，去掉
-      cur.a.push(line);
-    }
-  });
-  flush();
-  return {
-    category: { id: conf.id, name: conf.name, desc: conf.desc, count: questions.length, level: conf.level },
-    questions,
-  };
-}
-
-// 面试中心 = 两份口述精讲题库 + chat 面试题；原「问答精选」题库（48 题）不再纳入产物。
-const interview = { categories: [], questions: [] };
-TALK_DOCS.forEach(conf => {
-  const parsed = parseTalkDoc(conf);
-  if (!parsed || !parsed.questions.length) return;
-  interview.categories.push(parsed.category);
-  interview.questions.push(...parsed.questions);
-});
-const chatParsed = parseChatDoc(CHAT_DOC);
-if (chatParsed && chatParsed.questions.length) {
-  interview.categories.push(chatParsed.category);
-  interview.questions.push(...chatParsed.questions);
-}
+const interview = parseFinalDoc();
 const interviewPayload = {
   builtAt: new Date().toISOString().slice(0, 10),
   categories: interview.categories,

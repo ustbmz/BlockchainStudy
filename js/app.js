@@ -27,7 +27,7 @@
   const LS_CARD = 'bcr_cards_v1';
   const LS_NAV = 'bcr_nav_v1';
   const LS_PATH = 'bcr_path_v1';
-  const LS_IQ = 'bcr_iq_v3';
+  const LS_IQ = 'bcr_iq_v6';
   let docProgress = JSON.parse(localStorage.getItem(LS_DOC) || '{}');
   let cardProgress = JSON.parse(localStorage.getItem(LS_CARD) || '{}');
   let navOpen = JSON.parse(localStorage.getItem(LS_NAV) || '{}');
@@ -889,9 +889,11 @@
   const IQ_NO = {};
   IQ.questions.forEach((q, i) => { IQ_BY_ID[q.id] = q; IQ_NO[q.id] = i + 1; });
   const IQ_COLORS = {
-    perpTalk: '#8250df', matchTalk: '#bf8700', chat: '#1a7f37',
+    intro: '#8250df', match: '#bf8700', perp: '#cf222e', chain: '#0969da', fin: '#1a7f37',
   };
   const IQ_LV = ['', '基础', '进阶', '深水'];
+  // 新题库无难度标注（level=0），此时不渲染徽章
+  const iqLevelTag = q => (q.level && IQ_LV[q.level]) ? `<span class="iq-lv lv-${q.level}">${IQ_LV[q.level]}</span>` : '';
   let iqFilter = { cat: 'all', state: 'all', kw: '' };
   let iqSession = null;
 
@@ -927,7 +929,7 @@
         <span class="iq-num">${IQ_NO[q.id]}</span>
         <span class="iq-qtext">${hotTag}${escapeHtml(q.q)}</span>
         <span class="iq-badges">
-          <span class="iq-lv lv-${q.level}">${IQ_LV[q.level]}</span>${stTag}
+          ${iqLevelTag(q)}${stTag}
         </span>
         <span class="iq-hint">展开 ▾</span>
       </div>
@@ -1006,7 +1008,7 @@
       <div class="iq-hero">
         <div class="iq-hero-left">
           <h1>${ico('quiz')}面试中心</h1>
-          <p>永续合约与撮合引擎两套项目的口述精讲，另加一组面试官按简历追问的 chat 题：第一人称完整答案 + 连环追问 + 边界故障推演。<b style="color:#a40e26">🔥 必问</b> / <b style="color:#9a6700">⭐ 高频</b> 是面试大概率考点，优先准备。先自己开口答，再展开对照；掌握度记在本地。</p>
+          <p>简历项目相关的 26 道面试题，按 5 个章节组织：经历与项目、现货撮合、永续与风控、区块链与合约、金融与交付。覆盖订单流程、订单簿、幂等、WAL 恢复、账本一致性，以及资金费率、账户权益、强平与合约安全。先自己开口答，再展开对照；掌握度记在本地。</p>
         </div>
         <div class="iq-hero-right">
           <div class="iq-ring-wrap">
@@ -1198,7 +1200,7 @@
         <div class="iqm-meta">
           <span class="iq-dot" style="background:${IQ_COLORS[q.cat] || '#57606a'}"></span>
           <span>${q.catName}</span>
-          <span class="iq-lv lv-${q.level}">${IQ_LV[q.level]}</span>
+          ${iqLevelTag(q)}
           ${q.hot === 2 ? '<span class="iq-hot hot-2">🔥 必问</span>' : q.hot === 1 ? '<span class="iq-hot hot-1">⭐ 高频</span>' : ''}
           ${q.tags.slice(0, 3).map(t => `<span class="iq-tag">${escapeHtml(t)}</span>`).join('')}
         </div>
