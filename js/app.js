@@ -697,26 +697,22 @@
   function renderMotion() {
     const p = MOTION;
     const beats = [
-      { icon: 'hash',    n: '01', t: '哈希雪崩',    d: '改一个字符，看摘要如何彻底面目全非' },
-      { icon: 'tree',    n: '02', t: 'Merkle 汇聚', d: '交易逐层向上，收敛成一枚根哈希' },
-      { icon: 'nodes',   n: '03', t: '共识收敛',    d: '分散的节点，怎样一步步达成一致' },
-      { icon: 'shield',  n: '04', t: '51% 攻击',    d: '握住多数算力，链会被怎样改写' },
-      { icon: 'exchange',n: '05', t: '永续合约',    d: '12 步从接口到清算风控，配真实代码' },
-      { icon: 'standard',n: '06', t: '撮合引擎',    d: '12 步从订单簿到结算，教学模拟演示' },
-    ];
-    const flow = [
-      { n: '1', t: '看动画', d: '用 3D 动画建立直觉，看懂原理怎么转' },
-      { n: '2', t: '走路径', d: '顺着学习路径按阶段精读，补齐细节' },
-      { n: '3', t: '再验证', d: '遇到抽象概念，回动画点一遍就通了' },
+      { icon: 'hash',    t: '哈希雪崩' },
+      { icon: 'tree',    t: 'Merkle 汇聚' },
+      { icon: 'nodes',   t: '共识收敛' },
+      { icon: 'shield',  t: '51% 攻击' },
+      { icon: 'exchange',t: '永续合约' },
+      { icon: 'standard',t: '撮合引擎' },
     ];
     main.innerHTML = `<div class="main-inner motion-page">
       <section class="m-hero">
         <div class="m-hero-copy">
           <div class="m-eyebrow">${ico('motion')} 入门第一站 · 交互式 3D 动画</div>
           <h1>把区块链原理<br>变成看得见的动画</h1>
-          <p>抽象的原理光靠文字很难真正理解。这里用能动手的 3D 动画，把哈希雪崩、Merkle 汇聚、共识收敛、51% 攻击逐帧演示给你看——这是整条学习路径的起点。</p>
+          <p>用能动手的 3D 动画逐帧演示哈希雪崩、Merkle 汇聚、共识收敛、51% 攻击，配套精讲、测验与实战。</p>
           <div class="m-hero-actions">
             <a class="btn primary motion-cta-btn" href="${p.url}" target="_blank" rel="noopener noreferrer">${p.cta} ↗</a>
+            <a class="m-hero-repo" href="${p.repoUrl}" target="_blank" rel="noopener noreferrer">${ico('link')}${p.linkLabel}</a>
             <span class="m-hero-hint">无需登录 · 进度本地保存 · 教学模拟不接真实资金</span>
           </div>
         </div>
@@ -733,35 +729,16 @@
         <div><b>4</b><span>大学习模块</span></div>
       </div>
 
-      <div class="m-section-head"><h2>这条路线能看到什么</h2><span>从底层原理，一路走到链上实战</span></div>
+      <div class="m-section-head"><h2>六大看点 · 从原理走到实战</h2></div>
       <div class="m-beats">
-        ${beats.map(b => `<div class="m-beat"><span class="mb-icon">${ico(b.icon)}</span><span class="mb-num">${b.n}</span><h3>${b.t}</h3><p>${b.d}</p></div>`).join('')}
+        ${beats.map(b => `<div class="m-beat"><span class="mb-icon">${ico(b.icon)}</span><span>${b.t}</span></div>`).join('')}
       </div>
 
-      <div class="m-section-head"><h2>建议这样学</h2><span>动画和文档配合，记得更牢</span></div>
       <div class="m-flow">
-        ${flow.map((s, i) => `<div class="m-step"><span class="ms-n">${s.n}</span><div><h3>${s.t}</h3><p>${s.d}</p></div>${i < flow.length - 1 ? '<span class="ms-arrow">→</span>' : ''}</div>`).join('')}
+        <div class="m-step"><span class="ms-n">1</span><div><h3>看动画</h3><p>建立直觉</p></div><span class="ms-arrow">→</span></div>
+        <div class="m-step"><span class="ms-n">2</span><div><h3>走路径</h3><p>按阶段精读</p></div><span class="ms-arrow">→</span></div>
+        <div class="m-step"><span class="ms-n">3</span><div><h3>再验证</h3><p>回动画点一遍</p></div></div>
       </div>
-
-      <div class="m-section-head"><h2>关于这个项目</h2><span>完整能力与技术实现</span></div>
-      <article class="tool-card m-detail">
-        <div class="tool-side">
-          <div class="tool-num">3D</div>
-          <div class="tool-icon">${ico(p.icon)}</div>
-        </div>
-        <div class="tool-main">
-          <div class="tool-kicker"><span class="tool-kind">${p.kind}</span><span class="tool-stage">${p.stageLabel}</span></div>
-          <h2>${p.name}</h2>
-          <div class="tool-tagline">${p.tagline}</div>
-          <p class="tool-desc">${p.desc}</p>
-          <ul class="tool-features">${p.features.map(f => `<li>${ico('check')}<span>${f}</span></li>`).join('')}</ul>
-          <div class="tool-tags">${p.tags.map(t => `<span class="tool-tag">${t}</span>`).join('')}</div>
-        </div>
-        <div class="tool-action">
-          <a class="btn primary tool-cta" href="${p.url}" target="_blank" rel="noopener noreferrer">${p.cta} ↗</a>
-          <a class="tool-repo" href="${p.repoUrl}" target="_blank" rel="noopener noreferrer">${ico('link')}${p.linkLabel}</a>
-        </div>
-      </article>
     </div>`;
   }
 
