@@ -342,7 +342,7 @@
     </div>
     <div class="nav-chapter path-entry iq-entry">
       <div class="nav-chapter-head ${location.hash === '#/interview' ? 'path-active' : ''}" data-go-interview="1">
-        <span class="num">Q</span>
+        <span class="num">IQ</span>
         <span>面试中心</span>
         <span class="iq-nav-count" id="iqNavCount">${iqKnown}/${iqTotal}</span>
         <span class="arrow">→</span>
