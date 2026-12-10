@@ -70,6 +70,14 @@
     standard: '<path d="M6 3h8l5 5v13H6z"/><polyline points="14 3 14 8 19 8"/><line x1="9" y1="12" x2="16" y2="12"/><line x1="9" y1="16" x2="16" y2="16"/>',
     // 播放：原理动画
     motion: '<circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/>',
+    // 井号：哈希
+    hash: '<line x1="9" y1="3" x2="7" y2="21"/><line x1="17" y1="3" x2="15" y2="21"/><line x1="4" y1="9" x2="20" y2="9"/><line x1="3" y1="15" x2="19" y2="15"/>',
+    // 树：Merkle 汇聚
+    tree: '<circle cx="12" cy="4" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 6v4M5.5 10h13M5.5 10v7M12 10v7M18.5 10v7"/>',
+    // 节点：共识收敛
+    nodes: '<circle cx="12" cy="5" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M10.8 6.8L6.3 16.2M13.2 6.8l4.5 9.4M7 18h10"/>',
+    // 盾：51% 攻击
+    shield: '<path d="M12 3l8 3v6c0 5-3.4 8.2-8 9.5C7.4 20.2 4 17 4 12V6z"/><path d="M9 12l2 2 4-4"/>',
   };
   function ico(name) {
     return `<svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${_ICON_PATHS[name]}</svg>`;
@@ -688,17 +696,57 @@
   // ---------- 原理动画（入门第一站，独立于实战项目） ----------
   function renderMotion() {
     const p = MOTION;
-    main.innerHTML = `<div class="main-inner tools-wrap">
-      <div class="tools-hero motion-hero">
-        <div>
-          <h1>${ico('motion')}原理动画 · 从看懂原理开始</h1>
-          <p>抽象的原理光靠文字很难真正理解。这里用能动手的 3D 动画把哈希雪崩、Merkle 汇聚、共识收敛、51% 攻击逐帧演给你看，配套精讲、测验与 Boss 战——这是整条学习路径的入门第一站。</p>
+    const beats = [
+      { icon: 'hash',    n: '01', t: '哈希雪崩',    d: '改一个字符，看摘要如何彻底面目全非' },
+      { icon: 'tree',    n: '02', t: 'Merkle 汇聚', d: '交易逐层向上，收敛成一枚根哈希' },
+      { icon: 'nodes',   n: '03', t: '共识收敛',    d: '分散的节点，怎样一步步达成一致' },
+      { icon: 'shield',  n: '04', t: '51% 攻击',    d: '握住多数算力，链会被怎样改写' },
+      { icon: 'exchange',n: '05', t: '永续合约',    d: '12 步从接口到清算风控，配真实代码' },
+      { icon: 'standard',n: '06', t: '撮合引擎',    d: '12 步从订单簿到结算，教学模拟演示' },
+    ];
+    const flow = [
+      { n: '1', t: '看动画', d: '用 3D 动画建立直觉，看懂原理怎么转' },
+      { n: '2', t: '走路径', d: '顺着学习路径按阶段精读，补齐细节' },
+      { n: '3', t: '再验证', d: '遇到抽象概念，回动画点一遍就通了' },
+    ];
+    main.innerHTML = `<div class="main-inner motion-page">
+      <section class="m-hero">
+        <div class="m-hero-copy">
+          <div class="m-eyebrow">${ico('motion')} 入门第一站 · 交互式 3D 动画</div>
+          <h1>把区块链原理<br>变成看得见的动画</h1>
+          <p>抽象的原理光靠文字很难真正理解。这里用能动手的 3D 动画，把哈希雪崩、Merkle 汇聚、共识收敛、51% 攻击逐帧演示给你看——这是整条学习路径的起点。</p>
+          <div class="m-hero-actions">
+            <a class="btn primary motion-cta-btn" href="${p.url}" target="_blank" rel="noopener noreferrer">${p.cta} ↗</a>
+            <span class="m-hero-hint">无需登录 · 进度本地保存 · 教学模拟不接真实资金</span>
+          </div>
         </div>
-        <div class="tools-hero-stat"><b>33</b><span>关动画</span></div>
+        <div class="m-hero-visual" aria-hidden="true">
+          <div class="m-orbit"><span class="m-node n1"></span><span class="m-node n2"></span><span class="m-node n3"></span><span class="m-node n4"></span></div>
+          <div class="m-core"><b>33</b><span>关</span></div>
+        </div>
+      </section>
+
+      <div class="m-stats">
+        <div><b>33</b><span>关原理动画</span></div>
+        <div><b>33</b><span>篇配套精讲</span></div>
+        <div><b>24</b><span>步实战演练</span></div>
+        <div><b>4</b><span>大学习模块</span></div>
       </div>
-      <div class="tools-tip">${ico('pin')}先看动画建立直觉，再顺着「学习路径」按阶段往下学，遇到概念回头点动画验证。</div>
-      <article class="tool-card">
+
+      <div class="m-section-head"><h2>这条路线能看到什么</h2><span>从底层原理，一路走到链上实战</span></div>
+      <div class="m-beats">
+        ${beats.map(b => `<div class="m-beat"><span class="mb-icon">${ico(b.icon)}</span><span class="mb-num">${b.n}</span><h3>${b.t}</h3><p>${b.d}</p></div>`).join('')}
+      </div>
+
+      <div class="m-section-head"><h2>建议这样学</h2><span>动画和文档配合，记得更牢</span></div>
+      <div class="m-flow">
+        ${flow.map((s, i) => `<div class="m-step"><span class="ms-n">${s.n}</span><div><h3>${s.t}</h3><p>${s.d}</p></div>${i < flow.length - 1 ? '<span class="ms-arrow">→</span>' : ''}</div>`).join('')}
+      </div>
+
+      <div class="m-section-head"><h2>关于这个项目</h2><span>完整能力与技术实现</span></div>
+      <article class="tool-card m-detail">
         <div class="tool-side">
+          <div class="tool-num">3D</div>
           <div class="tool-icon">${ico(p.icon)}</div>
         </div>
         <div class="tool-main">
