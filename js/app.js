@@ -27,7 +27,7 @@
   const LS_CARD = 'bcr_cards_v1';
   const LS_NAV = 'bcr_nav_v1';
   const LS_PATH = 'bcr_path_v1';
-  const LS_IQ = 'bcr_iq_v6';
+  const LS_IQ = 'bcr_iq_v7';
   let docProgress = JSON.parse(localStorage.getItem(LS_DOC) || '{}');
   let cardProgress = JSON.parse(localStorage.getItem(LS_CARD) || '{}');
   let navOpen = JSON.parse(localStorage.getItem(LS_NAV) || '{}');
@@ -997,7 +997,8 @@
   const IQ_NO = {};
   IQ.questions.forEach((q, i) => { IQ_BY_ID[q.id] = q; IQ_NO[q.id] = i + 1; });
   const IQ_COLORS = {
-    intro: '#8250df', match: '#bf8700', perp: '#cf222e', chain: '#0969da', fin: '#1a7f37',
+    order: '#0969da', match: '#8250df', perp: '#cf222e', funding: '#bf8700',
+    account: '#1a7f37', idem: '#953800', consistency: '#6e7781', ops: '#1b7c83',
   };
   const IQ_LV = ['', '基础', '进阶', '深水'];
   // 新题库无难度标注（level=0），此时不渲染徽章
@@ -1116,7 +1117,7 @@
       <div class="iq-hero">
         <div class="iq-hero-left">
           <h1>${ico('quiz')}面试中心</h1>
-          <p>简历项目相关的 ${s.total} 道面试题，按 ${IQ.categories.length} 个章节组织：经历与项目、现货撮合、永续与风控、区块链与合约、金融与交付。覆盖订单流程、订单簿、幂等、WAL 恢复、账本一致性，以及资金费率、账户权益、强平与合约安全。先自己开口答，再展开对照；掌握度记在本地。</p>
+          <p>交易系统面试 ${s.total} 问，按 ${IQ.categories.length} 个专题组织：订单流程、撮合引擎、永续合约、资金费结算、账户保证金、幂等事务、异常一致性、性能与生产。第一人称口答，先说结论再说步骤，最后交代失败时钱和订单停在哪；先自己开口答，再展开对照，掌握度记在本地。</p>
         </div>
         <div class="iq-hero-right">
           <div class="iq-ring-wrap">
