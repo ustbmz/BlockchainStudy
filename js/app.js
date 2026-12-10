@@ -704,40 +704,46 @@
       { icon: 'exchange',t: '永续合约' },
       { icon: 'standard',t: '撮合引擎' },
     ];
+    const stats = [
+      { n: '33', u: '关', t: '原理动画', icon: 'motion' },
+      { n: '33', u: '篇', t: '配套精讲', icon: 'book' },
+      { n: '24', u: '步', t: '实战演练', icon: 'check' },
+      { n: '4',  u: '大', t: '学习模块', icon: 'cards' },
+    ];
+    const flow = [
+      { n: '01', t: '看动画', d: '建立直觉' },
+      { n: '02', t: '走路径', d: '按阶段精读' },
+      { n: '03', t: '再验证', d: '回动画点一遍' },
+    ];
     main.innerHTML = `<div class="main-inner motion-page">
       <section class="m-hero">
+        <div class="m-hero-mesh" aria-hidden="true"></div>
         <div class="m-hero-copy">
           <div class="m-eyebrow">${ico('motion')} 入门第一站 · 交互式 3D 动画</div>
-          <h1>把区块链原理<br>变成看得见的动画</h1>
-          <p>用能动手的 3D 动画逐帧演示哈希雪崩、Merkle 汇聚、共识收敛、51% 攻击，配套精讲、测验与实战。</p>
+          <h1>把区块链原理<br><em>变成看得见的动画</em></h1>
+          <p>能动手的 3D 动画逐帧演示哈希雪崩、Merkle 汇聚、共识收敛与 51% 攻击，配套精讲、测验与实战——从看懂原理，到做出项目。</p>
           <div class="m-hero-actions">
-            <a class="btn primary motion-cta-btn" href="${p.url}" target="_blank" rel="noopener noreferrer">${p.cta} ↗</a>
+            <a class="btn motion-cta-btn" href="${p.url}" target="_blank" rel="noopener noreferrer">${p.cta} <span>↗</span></a>
             <a class="m-hero-repo" href="${p.repoUrl}" target="_blank" rel="noopener noreferrer">${ico('link')}${p.linkLabel}</a>
-            <span class="m-hero-hint">无需登录 · 进度本地保存 · 教学模拟不接真实资金</span>
           </div>
         </div>
         <div class="m-hero-visual" aria-hidden="true">
           <div class="m-orbit"><span class="m-node n1"></span><span class="m-node n2"></span><span class="m-node n3"></span><span class="m-node n4"></span></div>
-          <div class="m-core"><b>33</b><span>关</span></div>
+          <div class="m-core"><b>33</b><span>关动画</span></div>
         </div>
       </section>
 
       <div class="m-stats">
-        <div><b>33</b><span>关原理动画</span></div>
-        <div><b>33</b><span>篇配套精讲</span></div>
-        <div><b>24</b><span>步实战演练</span></div>
-        <div><b>4</b><span>大学习模块</span></div>
+        ${stats.map(s => `<div class="m-stat"><span class="ms-ico">${ico(s.icon)}</span><span class="ms-val"><b>${s.n}</b><i>${s.u}</i></span><span class="ms-label">${s.t}</span></div>`).join('')}
       </div>
 
-      <div class="m-section-head"><h2>六大看点 · 从原理走到实战</h2></div>
+      <div class="m-section-head"><h2>六大看点</h2><span>从底层原理，一路走到链上实战</span></div>
       <div class="m-beats">
-        ${beats.map(b => `<div class="m-beat"><span class="mb-icon">${ico(b.icon)}</span><span>${b.t}</span></div>`).join('')}
+        ${beats.map((b, i) => `<div class="m-beat"><span class="mb-num">0${i + 1}</span><span class="mb-icon">${ico(b.icon)}</span><span class="mb-t">${b.t}</span></div>`).join('')}
       </div>
 
       <div class="m-flow">
-        <div class="m-step"><span class="ms-n">1</span><div><h3>看动画</h3><p>建立直觉</p></div><span class="ms-arrow">→</span></div>
-        <div class="m-step"><span class="ms-n">2</span><div><h3>走路径</h3><p>按阶段精读</p></div><span class="ms-arrow">→</span></div>
-        <div class="m-step"><span class="ms-n">3</span><div><h3>再验证</h3><p>回动画点一遍</p></div></div>
+        ${flow.map((s, i) => `<div class="m-step"><span class="ms-n">${s.n}</span><div class="ms-copy"><h3>${s.t}</h3><p>${s.d}</p></div>${i < flow.length - 1 ? '<span class="ms-arrow">→</span>' : ''}</div>`).join('')}
       </div>
     </div>`;
   }
