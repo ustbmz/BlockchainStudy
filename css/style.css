@@ -838,6 +838,15 @@ a.tool-stage:hover { color: var(--accent); border-color: var(--accent); }
 .nav-chapter.project-entry { margin-top: 0; margin-bottom: 8px; }
 .nav-chapter.project-entry .nav-chapter-head .num { background: color-mix(in srgb, var(--accent-2) 14%, transparent); color: var(--accent-2); }
 
+/* 四个一级入口徽章统一宽度，避免 3D/GO/IQ/PJ 因字形宽窄不同而参差 */
+.nav-chapter.motion-entry .nav-chapter-head .num,
+.nav-chapter.path-entry .nav-chapter-head .num,
+.nav-chapter.iq-entry .nav-chapter-head .num,
+.nav-chapter.project-entry .nav-chapter-head .num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 20px; padding: 0; flex: none;
+}
+
 /* 面试页：取消 #main 顶部留白，让吸顶工具栏贴死顶部，避免滚动内容从 padding 带漏出 */
 #main.iq-active { padding-top: 0; }
 .iq-wrap { max-width: 980px; padding-top: 24px; }
