@@ -75,28 +75,29 @@
     return `<svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${_ICON_PATHS[name]}</svg>`;
   }
 
+  // ---------- 原理动画：入门第一站，独立于实战项目 ----------
+  const MOTION = {
+    name: 'CHAIN MOTION',
+    tagline: '区块链原理动画学堂',
+    kind: '可视化学习',
+    icon: 'motion',
+    stageLabel: '入门第一站 · 贯穿全部阶段',
+    desc: '把抽象原理变成能动手的 3D 动画。33 关从哈希雪崩、Merkle 汇聚到共识收敛、51% 攻击逐帧演示，配原理精讲、章节测验与 Boss 战，最后一站从零上手永续合约与撮合引擎。',
+    features: [
+      '33 关 Three.js 交互动画：粒子、流线、自动运镜对应真实原理，可拖拽旋转与点击触发',
+      '原理精讲 + 测验 + 章节 Boss：文字讲义、引线标注即时对照动画，进度本地保存',
+      '永续合约实战：12 步从接口定义到清算风控，真实 Solidity 片段',
+      '撮合引擎实战：12 步从订单簿到结算与高级交付，教学模拟不接真实资金',
+    ],
+    tags: ['Three.js', '原理动画', 'DeFi 实战', '教学模拟', '无构建静态站'],
+    url: 'https://ustbmz.github.io/chainMotion/',
+    cta: '打开动画学堂',
+    linkLabel: 'GitHub 仓库',
+    repoUrl: 'https://github.com/ustbmz/chainMotion',
+  };
+
   // ---------- 学习工具箱：课程里学到的概念，在这里有能打开操作的实物 ----------
   const PROJECTS = [
-    {
-      name: 'CHAIN MOTION',
-      tagline: '区块链原理动画学堂',
-      kind: '可视化学习',
-      icon: 'motion',
-      stage: 'proj',
-      stageLabel: '贯穿全部阶段 · 原理可视化',
-      desc: '把抽象原理变成能动手的 3D 动画。33 关从哈希雪崩、Merkle 汇聚到共识收敛、51% 攻击逐帧演示，配原理精讲、章节测验与 Boss 战，最后一站从零上手永续合约与撮合引擎。',
-      features: [
-        '33 关 Three.js 交互动画：粒子、流线、自动运镜对应真实原理，可拖拽旋转与点击触发',
-        '原理精讲 + 测验 + 章节 Boss：文字讲义、引线标注即时对照动画，进度本地保存',
-        '永续合约实战：12 步从接口定义到清算风控，真实 Solidity 片段',
-        '撮合引擎实战：12 步从订单簿到结算与高级交付，教学模拟不接真实资金',
-      ],
-      tags: ['Three.js', '原理动画', 'DeFi 实战', '教学模拟', '无构建静态站'],
-      url: 'https://ustbmz.github.io/chainMotion/',
-      cta: '打开动画学堂',
-      linkLabel: 'GitHub 仓库',
-      repoUrl: 'https://github.com/ustbmz/chainMotion',
-    },
     {
       name: 'cex-go',
       tagline: '教学用加密货币交易所',
@@ -300,6 +301,7 @@
     const hash = location.hash || '#/home';
     const m = hash.match(/^#\/(doc|cards)\/(.+)$/);
     if (hash === '#/home' || hash === '') { currentDocId = null; renderHome(); }
+    else if (hash === '#/motion') { currentDocId = null; renderMotion(); }
     else if (hash === '#/path') { currentDocId = null; renderPath(); }
     else if (hash === '#/interview') { currentDocId = null; renderInterview(); }
     else if (hash === '#/projects') { currentDocId = null; renderProjects(); }
@@ -314,7 +316,15 @@
   function renderNav() {
     const iqKnown = (window.__INTERVIEW__ ? window.__INTERVIEW__.questions : []).filter(q => iqProgress[q.id] === 'known').length;
     const iqTotal = (window.__INTERVIEW__ ? window.__INTERVIEW__.questions : []).length;
-    let html = `<div class="nav-chapter path-entry">
+    let html = `<div class="nav-chapter path-entry motion-entry">
+      <div class="nav-chapter-head ${location.hash === '#/motion' ? 'path-active' : ''}" data-go-motion="1">
+        <span class="num">3D</span>
+        <span>原理动画</span>
+        <span class="nav-cnt">33 关</span>
+        <span class="arrow">→</span>
+      </div>
+    </div>
+    <div class="nav-chapter path-entry">
       <div class="nav-chapter-head ${location.hash === '#/path' ? 'path-active' : ''}" data-go-path="1">
         <span class="num">GO</span>
         <span>学习路径</span>
@@ -418,6 +428,8 @@
     nav.querySelectorAll('[data-go]').forEach(el => {
       el.onclick = () => { location.hash = '#/' + el.dataset.go; };
     });
+    const goMotion = nav.querySelector('[data-go-motion]');
+    if (goMotion) goMotion.onclick = () => { location.hash = '#/motion'; };
     const goPath = nav.querySelector('[data-go-path]');
     if (goPath) goPath.onclick = () => { location.hash = '#/path'; };
     const goIQ = nav.querySelector('[data-go-interview]');
@@ -609,6 +621,14 @@
       </div>`;
     }).join('');
 
+    const motionCta = `<div class="path-cta motion-cta" data-go-motion="1">
+      <div class="cta-left">
+        <div class="cta-title">${ico('motion')}原理动画 · 入门第一站</div>
+        <div class="cta-sub">33 关 Three.js 交互动画 · 哈希雪崩 / Merkle 汇聚 / 共识收敛 / 51% 攻击逐帧演示 · 配精讲、测验与 Boss 战</div>
+      </div>
+      <button class="btn primary">打开动画学堂</button>
+    </div>`;
+
     const pathCta = (() => {
       if (!LP.steps.length) return '';
       const st = pathStats();
@@ -644,9 +664,10 @@
     main.innerHTML = `<div class="main-inner">
       <div class="home-hero">
         <h1><svg width="26" height="26" viewBox="0 0 24 24" fill="none" style="vertical-align:-5px;margin-right:6px" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="lgHero" x1="0" y1="24" x2="24" y2="0" gradientUnits="userSpaceOnUse"><stop style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--accent-2)"/></linearGradient></defs><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" stroke="url(#lgHero)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 11a4 4 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" stroke="url(#lgHero)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>共识笔记 · 区块链开发学习中心</h1>
-        <p>四条学习阶段 + 四个项目拆解 + 面试题库 + 三个实战项目，按课程阶段整理。适合系统复习，也可以直接照着学习。</p>
+        <p>从原理动画入门，再走四条学习阶段 + 四个项目拆解 + 面试题库 + 两个实战项目，按课程阶段整理。适合系统复习，也可以直接照着学习。</p>
         <div class="home-meta">${metaLine}</div>
       </div>
+      ${motionCta}
       <div class="home-dual">${pathCta}${iqCta}</div>
       <div class="home-section-label">学习阶段</div>
       <div class="chapter-grid">${cardsHtml}</div>
@@ -656,10 +677,44 @@
     main.querySelectorAll('[data-go]').forEach(el => {
       el.onclick = () => { location.hash = '#/' + el.dataset.go; };
     });
+    const motionCtaEl = main.querySelector('[data-go-motion]');
+    if (motionCtaEl) motionCtaEl.onclick = () => { location.hash = '#/motion'; };
     const cta = main.querySelector('[data-go-path]');
     if (cta) cta.onclick = () => { location.hash = '#/path'; };
     const iqCtaEl = main.querySelector('[data-go-interview]');
     if (iqCtaEl) iqCtaEl.onclick = () => { location.hash = '#/interview'; };
+  }
+
+  // ---------- 原理动画（入门第一站，独立于实战项目） ----------
+  function renderMotion() {
+    const p = MOTION;
+    main.innerHTML = `<div class="main-inner tools-wrap">
+      <div class="tools-hero motion-hero">
+        <div>
+          <h1>${ico('motion')}原理动画 · 从看懂原理开始</h1>
+          <p>抽象的原理光靠文字很难真正理解。这里用能动手的 3D 动画把哈希雪崩、Merkle 汇聚、共识收敛、51% 攻击逐帧演给你看，配套精讲、测验与 Boss 战——这是整条学习路径的入门第一站。</p>
+        </div>
+        <div class="tools-hero-stat"><b>33</b><span>关动画</span></div>
+      </div>
+      <div class="tools-tip">${ico('pin')}先看动画建立直觉，再顺着「学习路径」按阶段往下学，遇到概念回头点动画验证。</div>
+      <article class="tool-card">
+        <div class="tool-side">
+          <div class="tool-icon">${ico(p.icon)}</div>
+        </div>
+        <div class="tool-main">
+          <div class="tool-kicker"><span class="tool-kind">${p.kind}</span><span class="tool-stage">${p.stageLabel}</span></div>
+          <h2>${p.name}</h2>
+          <div class="tool-tagline">${p.tagline}</div>
+          <p class="tool-desc">${p.desc}</p>
+          <ul class="tool-features">${p.features.map(f => `<li>${ico('check')}<span>${f}</span></li>`).join('')}</ul>
+          <div class="tool-tags">${p.tags.map(t => `<span class="tool-tag">${t}</span>`).join('')}</div>
+        </div>
+        <div class="tool-action">
+          <a class="btn primary tool-cta" href="${p.url}" target="_blank" rel="noopener noreferrer">${p.cta} ↗</a>
+          <a class="tool-repo" href="${p.repoUrl}" target="_blank" rel="noopener noreferrer">${ico('link')}${p.linkLabel}</a>
+        </div>
+      </article>
+    </div>`;
   }
 
   // ---------- 工具箱（学习中的实用工具） ----------
