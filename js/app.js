@@ -711,9 +711,9 @@
       { n: '4',  u: '大', t: '学习模块', icon: 'cards' },
     ];
     const flow = [
-      { n: '01', t: '看动画', d: '建立直觉' },
-      { n: '02', t: '走路径', d: '按阶段精读' },
-      { n: '03', t: '再验证', d: '回动画点一遍' },
+      { n: '01', icon: 'motion', t: '看动画 · 建立直觉', d: '先用 3D 动画看懂原理怎么运转，把哈希、共识这些抽象概念变成脑子里的画面。' },
+      { n: '02', icon: 'book', t: '走路径 · 按阶段精读', d: '顺着学习路径逐阶段精读文档，补齐动画背后的细节、公式与来龙去脉。' },
+      { n: '03', icon: 'check', t: '再验证 · 回动画点一遍', d: '遇到卡壳的概念，回到动画点一遍、改个参数，直觉和细节就对上了。' },
     ];
     main.innerHTML = `<div class="main-inner motion-page">
       <section class="m-hero">
@@ -743,7 +743,7 @@
       </div>
 
       <div class="m-flow">
-        ${flow.map((s, i) => `<div class="m-step"><span class="ms-n">${s.n}</span><div class="ms-copy"><h3>${s.t}</h3><p>${s.d}</p></div>${i < flow.length - 1 ? '<span class="ms-arrow">→</span>' : ''}</div>`).join('')}
+        ${flow.map((s, i) => `<div class="m-step"><span class="ms-n">${s.n}</span><div class="ms-copy"><h3>${ico(s.icon)}${s.t}</h3><p>${s.d}</p></div>${i < flow.length - 1 ? '<span class="ms-arrow">→</span>' : ''}</div>`).join('')}
       </div>
     </div>`;
   }
