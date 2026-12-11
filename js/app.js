@@ -310,6 +310,7 @@
     const m = hash.match(/^#\/(doc|cards)\/(.+)$/);
     if (hash === '#/home' || hash === '') { currentDocId = null; renderHome(); }
     else if (hash === '#/motion') { currentDocId = null; renderMotion(); }
+    else if (hash === '#/principles') { currentDocId = null; renderPrinciples(); }
     else if (hash === '#/path') { currentDocId = null; renderPath(); }
     else if (hash === '#/interview') { currentDocId = null; renderInterview(); }
     else if (hash === '#/projects') { currentDocId = null; renderProjects(); }
@@ -329,6 +330,14 @@
         <span class="num">3D</span>
         <span>原理动画</span>
         <span class="nav-cnt">33 关</span>
+        <span class="arrow">→</span>
+      </div>
+    </div>
+    <div class="nav-chapter path-entry principle-entry">
+      <div class="nav-chapter-head ${location.hash === '#/principles' ? 'path-active' : ''}" data-go-principles="1">
+        <span class="num">PR</span>
+        <span>原理笔记</span>
+        <span class="nav-cnt">${(C.meta.principles || []).reduce((n, g) => n + g.docIds.length, 0)} 篇</span>
         <span class="arrow">→</span>
       </div>
     </div>
@@ -438,6 +447,8 @@
     });
     const goMotion = nav.querySelector('[data-go-motion]');
     if (goMotion) goMotion.onclick = () => { location.hash = '#/motion'; };
+    const goPrinciples = nav.querySelector('[data-go-principles]');
+    if (goPrinciples) goPrinciples.onclick = () => { location.hash = '#/principles'; };
     const goPath = nav.querySelector('[data-go-path]');
     if (goPath) goPath.onclick = () => { location.hash = '#/path'; };
     const goIQ = nav.querySelector('[data-go-interview]');
@@ -672,11 +683,18 @@
     main.innerHTML = `<div class="main-inner">
       <div class="home-hero">
         <h1><svg width="26" height="26" viewBox="0 0 24 24" fill="none" style="vertical-align:-5px;margin-right:6px" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="lgHero" x1="0" y1="24" x2="24" y2="0" gradientUnits="userSpaceOnUse"><stop style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--accent-2)"/></linearGradient></defs><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" stroke="url(#lgHero)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 11a4 4 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" stroke="url(#lgHero)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>共识笔记 · 区块链开发学习中心</h1>
-        <p>从原理动画入门，再走四条学习阶段 + 四个项目拆解 + 面试题库 + 两个实战项目，按课程阶段整理。适合系统复习，也可以直接照着学习。</p>
+        <p>从原理动画入门，再走四条学习阶段 + 四个项目拆解 + 面试题库 + 两个实战项目，按课程阶段整理；原理笔记按主题沉淀底层原理，随时翻查。适合系统复习，也可以直接照着学习。</p>
         <div class="home-meta">${metaLine}</div>
       </div>
       ${motionCta}
       <div class="home-dual">${pathCta}${iqCta}</div>
+      <div class="path-cta principle-cta" data-go="principles">
+        <div class="cta-left">
+          <div class="cta-title">${ico('book')}原理笔记</div>
+          <div class="cta-sub">把遇到的底层原理一篇篇沉淀下来 · 按主题分组 · 长期查阅，越攒越厚</div>
+        </div>
+        <button class="btn primary">打开原理笔记</button>
+      </div>
       <div class="home-section-label">学习阶段</div>
       <div class="chapter-grid">${cardsHtml}</div>
       ${projectsHtml}
@@ -691,6 +709,38 @@
     if (cta) cta.onclick = () => { location.hash = '#/path'; };
     const iqCtaEl = main.querySelector('[data-go-interview]');
     if (iqCtaEl) iqCtaEl.onclick = () => { location.hash = '#/interview'; };
+  }
+
+  // ---------- 原理笔记（独立模块：按主题分组沉淀原理文章） ----------
+  function renderPrinciples() {
+    const groups = C.meta.principles || [];
+    const total = groups.reduce((n, g) => n + g.docIds.length, 0);
+    const groupHtml = groups.map(g => {
+      const docs = g.docIds.map(id => docsById[id]).filter(Boolean);
+      const items = docs.map(d => {
+        const done = docProgress[d.id] ? 'done' : '';
+        return `<div class="pr-doc ${done}" data-go="doc/${d.id}">
+          <span class="pr-dot"></span><span class="pr-doc-title">${d.title}</span><span class="pr-go">阅读 →</span>
+        </div>`;
+      }).join('');
+      const empty = docs.length ? '' : '<div class="pr-empty">还没有文章 · 遇到原理时慢慢补</div>';
+      return `<section class="pr-group">
+        <div class="pr-group-head"><h2>${g.name}</h2><span class="pr-cnt">${docs.length} 篇</span></div>
+        <div class="pr-docs">${items}${empty}</div>
+      </section>`;
+    }).join('');
+    main.innerHTML = `<div class="main-inner principle-page">
+      <section class="pr-hero">
+        <div class="m-eyebrow">${ico('book')} 原理沉淀 · 长期查阅</div>
+        <h1>原理笔记</h1>
+        <p>把工作和学习中遇到的底层原理，一篇篇记下来。按主题分组，随时翻查——这里没有"学完"，只有"越攒越厚"。</p>
+        <div class="pr-hero-stat"><b>${total}</b> 篇文章 · <b>${groups.length}</b> 个主题</div>
+      </section>
+      <div class="pr-groups">${groupHtml}</div>
+    </div>`;
+    main.querySelectorAll('[data-go]').forEach(el => {
+      el.onclick = () => { location.hash = '#/' + el.dataset.go; };
+    });
   }
 
   // ---------- 原理动画（入门第一站，独立于实战项目） ----------
@@ -797,11 +847,12 @@
     const d = docsById[docId];
     if (!d) { main.innerHTML = '<div class="main-inner"><p>文档不存在</p></div>'; return; }
     const ch = C.meta.chapters.find(c => c.id === d.chapter);
+    const isPrinciple = d.chapter === 'principles';
     const done = !!docProgress[docId];
 
     const cardCount = d.qa ? (d.cardEnd - d.cardStart) : 0;
     const header = `<div class="doc-header">
-        <span class="doc-chapter-tag">阶段 ${ch.num} · ${ch.title}</span>
+        <span class="doc-chapter-tag">${isPrinciple ? '原理笔记 · ' + (d.group || '原理') : '阶段 ' + ch.num + ' · ' + ch.title}</span>
         ${d.group ? `<span class="doc-group-name">${d.group}</span>` : ''}
         ${d.isTeacher ? '<span class="doc-teacher-tag">任务书</span>' : ''}
         <div class="doc-actions">

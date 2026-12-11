@@ -188,6 +188,18 @@ const chapters = [
   },
 ];
 
+// ---------- 原理笔记（独立模块：不进课程章节、不进翻页顺序、不算课程进度） ----------
+// 以后加文章：在对应分组 docs 里加一行 { id, title, src }；新主题就新建一个分组。
+const principleGroups = [
+  { id: 'ds', name: '数据结构与算法', docs: [
+    { id: 'p1', title: '红黑树与跳表：订单簿数据结构实战笔记', src: '/Users/cnmz/Documents/红黑树与跳表-数据结构实战笔记.md' },
+  ]},
+  { id: 'consensus', name: '共识与分布式', docs: [] },
+  { id: 'crypto', name: '密码学', docs: [] },
+  { id: 'network', name: '网络与存储', docs: [] },
+  { id: 'trading', name: '交易系统原理', docs: [] },
+];
+
 // ---------- 工具函数 ----------
 // 去掉 md 顶部的 YAML frontmatter（Obsidian 的 cssclasses 等本地配置，不该出现在网页上）
 function stripFrontmatter(s) {
@@ -441,6 +453,18 @@ for (const ch of chapters) {
   docIndex.push(tDoc);
 }
 
+// ---------- 原理笔记文档（独立章节 id=principles，不进课程 chapters / navOrder / 进度） ----------
+for (const g of principleGroups) {
+  for (const d of g.docs) {
+    const content = stripFrontmatter(fs.readFileSync(d.src, 'utf8'));
+    docIndex.push({
+      id: d.id, chapter: 'principles', group: g.name, title: d.title,
+      isTeacher: false, lang: 'md', qa: false, content,
+    });
+    console.log(`  [原理] ${g.name} → ${d.title}`);
+  }
+}
+
 // ---------- 面试题库 ----------
 // 唯一来源：/Users/cnmz/Study/区块链项目面试题与参考答案（面试精选版）.md（48 题 / 3 类）
 //   ## 分组标题（文档内部小节编号有重复，仅作阅读分段，不拿来分分类）
@@ -651,13 +675,21 @@ function parseFinalDoc() {
   flush();
   return { categories: categories.filter(c => c.count), questions };
 }
-const interview = parseFinalDoc();
-const interviewPayload = {
-  builtAt: new Date().toISOString().slice(0, 10),
-  categories: interview.categories,
-  questions: interview.questions,
-};
-fs.writeFileSync(INTERVIEW_OUT, 'window.__INTERVIEW__ = ' + JSON.stringify(interviewPayload) + ';');
+// 题库默认不随 build.js 重建：现有 64 题是手工维护的，旧源文件（26 题）会把它覆盖。
+// 只有显式 REBUILD_IQ=1 node build.js 时才用源文档重新生成题库。
+if (process.env.REBUILD_IQ === '1') {
+  const interview = parseFinalDoc();
+  const interviewPayload = {
+    builtAt: new Date().toISOString().slice(0, 10),
+    categories: interview.categories,
+    questions: interview.questions,
+  };
+  fs.writeFileSync(INTERVIEW_OUT, 'window.__INTERVIEW__ = ' + JSON.stringify(interviewPayload) + ';');
+  console.log(`✔ 生成 ${INTERVIEW_OUT}`);
+  console.log(`  面试题 ${interview.questions.length} 道 · 分类 ${interview.categories.length} 个 · ${(fs.statSync(INTERVIEW_OUT).size / 1024).toFixed(0)} KB`);
+} else {
+  console.log(`  面试题库保持不变（需重建请用 REBUILD_IQ=1 node build.js）`);
+}
 
 // ---------- 搜索索引 ----------
 const searchIndex = docIndex.map(d => ({
@@ -674,11 +706,12 @@ const meta = {
     teacherDocId: `t-${c.id}`,
   })),
   cardCount: allCards.length,
+  principles: principleGroups.map(g => ({
+    id: g.id, name: g.name, docIds: g.docs.map(d => d.id),
+  })),
 };
 
 const payload = { meta, docs: docIndex, cards: allCards, searchIndex };
 fs.writeFileSync(OUT, 'window.__CONTENT__ = ' + JSON.stringify(payload) + ';');
 console.log(`✔ 生成 ${OUT}`);
 console.log(`  文档 ${docIndex.length} 篇 · 复习卡片 ${allCards.length} 张 · 内容 ${(fs.statSync(OUT).size / 1024).toFixed(0)} KB`);
-console.log(`✔ 生成 ${INTERVIEW_OUT}`);
-console.log(`  面试题 ${interview.questions.length} 道 · 分类 ${interview.categories.length} 个 · ${(fs.statSync(INTERVIEW_OUT).size / 1024).toFixed(0)} KB`);
