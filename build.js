@@ -195,7 +195,7 @@ const principleGroups = [
     { id: 'p1', title: '红黑树与跳表：订单簿数据结构实战笔记', src: '/Users/cnmz/Documents/Docs/Web3/红黑树与跳表-数据结构实战笔记.md' },
   ]},
   { id: 'consensus', name: '共识与分布式', docs: [
-    { id: 'p2', title: '分布式事务与最终一致性：交易系统实战笔记', src: '/Users/cnmz/Documents/Docs/Web3/分布式事务与最终一致性-交易系统实战笔记.md' },
+    { id: 'p2', title: '分布式事务与最终一致性', src: '/Users/cnmz/Documents/Docs/Web3/分布式事务与最终一致性.md' },
   ]},
   { id: 'crypto', name: '密码学', docs: [] },
   { id: 'network', name: '网络与存储', docs: [] },
