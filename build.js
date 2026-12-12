@@ -194,12 +194,12 @@ const principleGroups = [
   { id: 'ds', name: '数据结构与算法', docs: [
     { id: 'p1', title: '红黑树与跳表：订单簿数据结构实战笔记', src: '/Users/cnmz/Documents/红黑树与跳表-数据结构实战笔记.md' },
   ]},
-  { id: 'consensus', name: '共识与分布式', docs: [] },
-  { id: 'crypto', name: '密码学', docs: [] },
-  { id: 'network', name: '网络与存储', docs: [] },
-  { id: 'trading', name: '交易系统原理', docs: [
+  { id: 'consensus', name: '共识与分布式', docs: [
     { id: 'p2', title: '分布式事务与最终一致性：交易系统实战笔记', src: '/Users/cnmz/Documents/分布式事务与最终一致性-交易系统实战笔记.md' },
   ]},
+  { id: 'crypto', name: '密码学', docs: [] },
+  { id: 'network', name: '网络与存储', docs: [] },
+  { id: 'trading', name: '交易系统原理', docs: [] },
 ];
 
 // ---------- 工具函数 ----------
