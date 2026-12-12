@@ -197,7 +197,9 @@ const principleGroups = [
   { id: 'consensus', name: '共识与分布式', docs: [] },
   { id: 'crypto', name: '密码学', docs: [] },
   { id: 'network', name: '网络与存储', docs: [] },
-  { id: 'trading', name: '交易系统原理', docs: [] },
+  { id: 'trading', name: '交易系统原理', docs: [
+    { id: 'p2', title: '分布式事务与最终一致性：交易系统实战笔记', src: '/Users/cnmz/Documents/分布式事务与最终一致性-交易系统实战笔记.md' },
+  ]},
 ];
 
 // ---------- 工具函数 ----------
@@ -423,8 +425,15 @@ for (const ch of chapters) {
         }
       } else {
         // 代码文件：包一层代码块，标题取文件内 package/pragma 前的注释也可以，直接渲染
-        const code = read(d.file);
-        content = `## ${d.title}\n\n> 源码文件：\`${d.file.replace(/^backup\//, 'homeWork/')}\`\n\n\`\`\`${d.lang}\n${code.replace(/\n$/, '')}\n\`\`\`\n`;
+        if (fs.existsSync(path.join(ANS, d.file))) {
+          const code = read(d.file);
+          content = `## ${d.title}\n\n> 源码文件：\`${d.file.replace(/^backup\//, 'homeWork/')}\`\n\n\`\`\`${d.lang}\n${code.replace(/\n$/, '')}\n\`\`\`\n`;
+        } else if (oldDocs[d.title]) {
+          content = oldDocs[d.title];
+          console.log(`[reuse] 源码缺失，沿用上次构建内容：${d.title}`);
+        } else {
+          throw new Error(`找不到源码且无旧内容可沿用：${d.file}`);
+        }
       }
       if (d.qa) cards = extractQA(content, d.qa === 'h2' ? 2 : 3);
       const doc = {
