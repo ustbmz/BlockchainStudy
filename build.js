@@ -192,10 +192,10 @@ const chapters = [
 // 以后加文章：在对应分组 docs 里加一行 { id, title, src }；新主题就新建一个分组。
 const principleGroups = [
   { id: 'ds', name: '数据结构与算法', docs: [
-    { id: 'p1', title: '红黑树与跳表：订单簿数据结构实战笔记', src: '/Users/cnmz/Documents/红黑树与跳表-数据结构实战笔记.md' },
+    { id: 'p1', title: '红黑树与跳表：订单簿数据结构实战笔记', src: '/Users/cnmz/Documents/Docs/Web3/红黑树与跳表-数据结构实战笔记.md' },
   ]},
   { id: 'consensus', name: '共识与分布式', docs: [
-    { id: 'p2', title: '分布式事务与最终一致性：交易系统实战笔记', src: '/Users/cnmz/Documents/分布式事务与最终一致性-交易系统实战笔记.md' },
+    { id: 'p2', title: '分布式事务与最终一致性：交易系统实战笔记', src: '/Users/cnmz/Documents/Docs/Web3/分布式事务与最终一致性-交易系统实战笔记.md' },
   ]},
   { id: 'crypto', name: '密码学', docs: [] },
   { id: 'network', name: '网络与存储', docs: [] },
