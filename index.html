@@ -13,36 +13,33 @@
 </head>
 <body>
 
+<header class="topbar">
+  <div class="brand" onclick="location.hash='#/home'" title="回到首页">
+    <div class="brand-mark">BC</div>
+    <div class="brand-copy">
+      <span>共识笔记</span>
+      <small>Blockchain Dev Learning Center</small>
+    </div>
+  </div>
+  <div class="topbar-search">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+    <input id="searchInput" type="search" placeholder="搜索笔记 / 概念…" autocomplete="off" aria-label="搜索">
+  </div>
+  <div class="topbar-progress">
+    <span id="topbarPct">0%</span>
+    <div class="pbar"><i id="topbarBar"></i></div>
+  </div>
+  <button id="navToggle" class="nav-toggle" title="收起侧边栏" aria-label="收起侧边栏">‹</button>
+</header>
+
 <div id="app">
   <aside id="sidebar">
-    <div class="brand" onclick="location.hash='#/home'">
-      <span class="brand-logo" aria-hidden="true">
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="lgBrand" x1="0" y1="24" x2="24" y2="0" gradientUnits="userSpaceOnUse">
-              <stop style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--accent-2)"/>
-            </linearGradient>
-          </defs>
-          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" stroke="url(#lgBrand)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M14 11a4 4 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" stroke="url(#lgBrand)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </span>
-      <div>
-        <div class="brand-title">共识笔记</div>
-        <div class="brand-sub">区块链开发学习中心</div>
-      </div>
-    </div>
-    <button id="navToggle" class="nav-toggle" title="收起侧边栏" aria-label="收起侧边栏">‹</button>
-    <div class="search-box">
-      <input id="searchInput" type="text" placeholder="搜索笔记 / 代码 / 概念…" autocomplete="off">
-    </div>
     <nav id="nav"></nav>
     <div class="sidebar-footer">
       <button id="resetBtn" title="清空阅读进度与卡片记录">重置进度</button>
       <span id="buildDate"></span>
     </div>
   </aside>
-
   <main id="main"></main>
 </div>
 
@@ -59,5 +56,24 @@
 <script src="js/interview.js"></script>
 <script src="js/principle-detail.js"></script>
 <script src="js/app.js"></script>
+<script>
+/* 顶栏阅读进度：独立于主逻辑，读取本地进度刷新（点击 / 路由变化后更新） */
+(function () {
+  var pctEl = document.getElementById('topbarPct'), barEl = document.getElementById('topbarBar');
+  function upd() {
+    try {
+      var docs = JSON.parse(localStorage.getItem('bcr_docs_v1') || '{}');
+      var total = (window.__CONTENT__ && window.__CONTENT__.docs || []).length || 1;
+      var read = Object.keys(docs).filter(function (k) { return docs[k]; }).length;
+      var pct = Math.round(read / total * 100);
+      if (pctEl) pctEl.textContent = pct + '%';
+      if (barEl) barEl.style.width = pct + '%';
+    } catch (e) {}
+  }
+  document.addEventListener('click', function () { setTimeout(upd, 120); });
+  window.addEventListener('hashchange', function () { setTimeout(upd, 60); });
+  upd();
+})();
+</script>
 </body>
 </html>
