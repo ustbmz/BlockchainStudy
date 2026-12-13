@@ -1088,9 +1088,9 @@
     return `<div class="iq-principle">
       <button class="iq-principle-toggle" data-principle-toggle>
         ${ico('book')} <span>原理讲解 · 展开看透</span>
-        <span class="iq-principle-src">来自《${escapeHtml(d.source)}》</span>
         <span class="iq-principle-arrow">▾</span>
       </button>
+      <div class="iq-principle-src">来自《${escapeHtml(d.source)}》</div>
       <div class="iq-principle-body" data-principle-body hidden>
         <div class="iq-principle-pr">关联原理：${escapeHtml(d.principle)}</div>
         <div class="md-body">${renderMD(d.detail).html}</div>

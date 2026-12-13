@@ -589,14 +589,19 @@ h3 { font-size: 16px; font-weight: 650; }
 .iq-actions { display: flex; gap: 8px; margin-top: 14px; }
 .iq-pflag { font-size: 10px; font-weight: 600; color: var(--note); background: var(--accent-soft); padding: 2px 7px; border-radius: 5px; margin-left: 4px; }
 .iq-principle { margin-top: 14px; border: 1px solid #d3e0f2; border-radius: 10px; background: linear-gradient(180deg, #f5f9ff, #fff); overflow: hidden; }
-.iq-principle-toggle { display: flex; align-items: center; gap: 8px; padding: 10px 14px; cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--note); user-select: none; }
+.iq-principle-toggle {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 10px 14px; border: 0; background: transparent; text-align: left;
+  font-family: inherit; font-size: 12.5px; font-weight: 600; color: var(--note);
+  cursor: pointer; user-select: none;
+}
 .iq-principle-toggle:hover { background: #eef4fd; }
 .iq-principle-arrow { margin-left: auto; font-size: 11px; transition: .2s; }
-.iq-principle.open .iq-principle-arrow { transform: rotate(90deg); }
+.iq-principle.open .iq-principle-arrow { transform: rotate(180deg); }
 .iq-principle-body { display: none; padding: 0 14px 14px; font-size: 13px; color: var(--text-2); line-height: 1.75; }
 .iq-principle.open .iq-principle-body { display: block; }
 .iq-principle-pr { font-size: 12px; color: var(--note); font-weight: 600; margin-bottom: 8px; }
-.iq-principle-src { font-size: 11px; color: var(--text-3); margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border); }
+.iq-principle-src { font-size: 11px; color: var(--text-3); margin: 0 14px 10px; padding-top: 8px; border-top: 1px dashed var(--border); }
 .iq-empty { padding: 50px 20px; text-align: center; color: var(--text-3); background: var(--bg-card); border: 1px dashed var(--border); border-radius: var(--radius); }
 
 /* 模拟面试浮层 */
