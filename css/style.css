@@ -488,7 +488,9 @@ h3 { font-size: 16px; font-weight: 650; }
   padding: 16px 16px 14px;
   background: var(--bg-card); border: 1px solid var(--border);
   border-radius: var(--radius); box-shadow: var(--shadow);
+  scrollbar-width: none; -ms-overflow-style: none;
 }
+.doc-toc::-webkit-scrollbar { display: none; }
 .toc a.active { border-left-color: var(--accent); color: var(--accent); font-weight: 600; }
 /* 宽屏只显示侧边目录、窄屏只显示文内目录（app.js 两者都渲染，靠 CSS 二选一） */
 @media (min-width: 1361px) {
