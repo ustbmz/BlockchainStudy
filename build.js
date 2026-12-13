@@ -723,4 +723,44 @@ const meta = {
 const payload = { meta, docs: docIndex, cards: allCards, searchIndex };
 fs.writeFileSync(OUT, 'window.__CONTENT__ = ' + JSON.stringify(payload) + ';');
 console.log(`✔ 生成 ${OUT}`);
+
+// ---------- 面试题「原理讲解」详细版 ----------
+// 从原理笔记的「关联面试题」章节按题号抽详细版，供题库卡片点击展开。
+// 独立成文件，不改 interview.js（题库 64 题手工维护），改文档后重新 build 即自动同步。
+const DETAIL_OUT = path.join(__dirname, 'js', 'principle-detail.js');
+function extractPrincipleDetails() {
+  const map = {};
+  for (const g of principleGroups) {
+    for (const d of g.docs) {
+      if (!fs.existsSync(d.src)) continue;
+      const md = stripFrontmatter(fs.readFileSync(d.src, 'utf8').replace(/\r\n/g, '\n'));
+      const lines = md.split('\n');
+      const start = lines.findIndex(l => /^##\s+[^\n]*关联面试题/.test(l));
+      if (start < 0) continue;
+      let end = lines.length;
+      for (let i = start + 1; i < lines.length; i++) {
+        if (/^##\s+/.test(lines[i])) { end = i; break; }
+      }
+      const sec = lines.slice(start + 1, end).join('\n');
+      for (const block of sec.split(/^(?=### 题\d+\.)/m)) {
+        const m = block.match(/^### 题(\d+)\.\s*([^\n]*)/);
+        if (!m) continue;
+        const no = +m[1];
+        const title = m[2].trim();
+        const pm = block.match(/^- 关联原理：([^\n]+)/m);
+        const principle = pm ? pm[1].trim() : '';
+        const detail = block
+          .replace(/^### 题\d+\.[^\n]*\n/, '')
+          .replace(/^- 关联原理：[^\n]*\n?/m, '')
+          .trim();
+        if (!detail) continue;
+        map[no] = { title, principle, detail, source: d.title };
+      }
+    }
+  }
+  return map;
+}
+const principleDetail = extractPrincipleDetails();
+fs.writeFileSync(DETAIL_OUT, 'window.__PRINCIPLE_DETAIL__ = ' + JSON.stringify(principleDetail) + ';');
+console.log(`✔ 生成 ${DETAIL_OUT} · ${Object.keys(principleDetail).length} 题原理讲解`);
 console.log(`  文档 ${docIndex.length} 篇 · 复习卡片 ${allCards.length} 张 · 内容 ${(fs.statSync(OUT).size / 1024).toFixed(0)} KB`);
