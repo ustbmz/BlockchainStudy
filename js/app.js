@@ -14,10 +14,13 @@
     if (t) navOrder.push(t.id);
     ch.groups.forEach(g => g.docIds.forEach(id => { if (docsById[id]) navOrder.push(id); }));
   });
+  // 原理笔记文档的阅读顺序（用于原理笔记的上一篇 / 下一篇）
+  const principleOrder = [];
+  (C.meta.principles || []).forEach(g => g.docIds.forEach(id => { if (docsById[id]) principleOrder.push(id); }));
 
   // 解析路径步骤引用的文档（"章节/标题"），cards 引用跳复习卡片模式
   function resolveRef(ref) {
-    const d = docsByChTitle[ref];
+    const d = docsById[ref] || docsByChTitle[ref];
     if (!d) return null;
     return { id: d.id, title: d.title, hash: '#/doc/' + d.id };
   }
@@ -38,6 +41,11 @@
   let courseOpen = localStorage.getItem(LS_COURSE_OPEN) !== '0';
   // 手动点击选中的章节：只在点过大标题后生效，不随文章变化
   let navSelId = null;
+  // LESSON 分组的展开/收起记忆（key = 章节id/分组序号）
+  const LS_NAV_GROUP = 'bcr_nav_group_v1';
+  let navGroupOpen = JSON.parse(localStorage.getItem(LS_NAV_GROUP) || '{}');
+  function saveNavGroup() { localStorage.setItem(LS_NAV_GROUP, JSON.stringify(navGroupOpen)); }
+  let lastNavDocId = null; // 上一次渲染侧栏时所在的文档，用于判断是否切换了文档
   let pathProgress = JSON.parse(localStorage.getItem(LS_PATH) || '{}');
   let iqProgress = JSON.parse(localStorage.getItem(LS_IQ) || '{}');
   let pathStrict = localStorage.getItem(LS_PATH + '_strict') === '1';
@@ -199,6 +207,7 @@
       const div = document.createElement('div');
       div.className = 'md-mermaid';
       div.textContent = code.textContent;
+      div.dataset.src = code.textContent; // 保留源码，切换主题时可按新配色重新渲染
       code.parentElement.replaceWith(div);
     });
     // 标题加 id（用于目录）
@@ -233,10 +242,45 @@
   function initMermaid() {
     if (mermaidInited) return true;
     if (typeof mermaid === 'undefined') return false;
+    const dark = currentTheme() === 'dark';
     mermaid.initialize({
       startOnLoad: false,
       theme: 'base',
-      themeVariables: {
+      themeVariables: dark ? {
+        // 深色科技主题：深蓝底 + 青色描边
+        darkMode: true,
+        fontFamily: '-apple-system, "Segoe UI", Helvetica, Arial, sans-serif',
+        fontSize: '14px',
+        background: '#0a101c',
+        primaryColor: '#13203a',
+        primaryBorderColor: '#3b82a8',
+        primaryTextColor: '#e3e9f5',
+        secondaryColor: '#16213a',
+        secondaryBorderColor: '#2c3c5a',
+        tertiaryColor: '#0e1524',
+        lineColor: '#7aa2c8',
+        textColor: '#d3daea',
+        edgeLabelBackground: '#0a101c',
+        clusterBkg: '#0e1524',
+        clusterBorder: '#2c3c5a',
+        nodeBorder: '#3b82a8',
+        mainBkg: '#13203a',
+        actorBkg: '#13203a',
+        actorBorder: '#3b82a8',
+        actorTextColor: '#e3e9f5',
+        actorLineColor: '#7aa2c8',
+        signalColor: '#c9d6ea',
+        signalTextColor: '#d3daea',
+        labelBoxBkgColor: '#13203a',
+        labelBoxBorderColor: '#3b82a8',
+        labelTextColor: '#e3e9f5',
+        loopTextColor: '#d3daea',
+        noteBkgColor: '#2a2440',
+        noteTextColor: '#e3e9f5',
+        noteBorderColor: '#7c5cff',
+        activationBkgColor: '#1d2f4d',
+        sequenceNumberColor: '#04121c',
+      } : {
         // 贴近 Primer Light 配色（墨黑主色）
         fontFamily: '-apple-system, "Segoe UI", Helvetica, Arial, sans-serif',
         fontSize: '14px',
@@ -306,6 +350,214 @@
     setTimeout(() => t.classList.remove('show'), 1800);
   }
 
+
+  // ---------- 科技感：主题切换 ----------
+  const LS_THEME = 'bcr_theme_v1';
+  function currentTheme() { return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; }
+  function applyTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    const btn = document.getElementById('themeToggle');
+    if (btn) {
+      const label = t === 'dark' ? '切换到浅色主题' : '切换到深色科技主题';
+      btn.title = label; btn.setAttribute('aria-label', label);
+    }
+  }
+  applyTheme(currentTheme());
+  const themeBtn = document.getElementById('themeToggle');
+  if (themeBtn) themeBtn.onclick = () => {
+    const next = currentTheme() === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem(LS_THEME, next); } catch (e) {}
+    applyTheme(next);
+    // mermaid 图的颜色在渲染时写进 SVG，切换主题后重新渲染当前页
+    route();
+    if (typeof mermaid !== 'undefined' && document.querySelector('.md-mermaid')) {
+      mermaidInited = false;
+      document.querySelectorAll('.md-mermaid[data-done]').forEach(n => {
+        if (n.dataset.src) { n.textContent = n.dataset.src; n.removeAttribute('data-done'); n.removeAttribute('data-processed'); }
+      });
+      scheduleMermaid(document.body);
+    }
+  };
+
+  // ---------- 科技感：首页动态区块链条（Canvas，轻量） ----------
+  let heroAnim = null;
+  function stopHeroChain() {
+    if (heroAnim) { cancelAnimationFrame(heroAnim.raf); heroAnim = null; }
+  }
+  function startHeroChain(canvas) {
+    stopHeroChain();
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const state = { raf: 0, canvas };
+    heroAnim = state;
+    let W = 0, H = 0, dpr = 1;
+    function resize() {
+      const r = canvas.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = Math.max(1, r.width); H = Math.max(1, r.height);
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    // 伪随机（固定种子，画面稳定）
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const HEX = '0123456789abcdef';
+    const cols = [];
+    for (let i = 0; i < 9; i++) {
+      const chars = [];
+      for (let k = 0; k < 14; k++) chars.push(HEX[Math.floor(rnd() * 16)]);
+      cols.push({ x: 0.60 + i * 0.045, speed: 6 + rnd() * 10, off: rnd() * 200, chars });
+    }
+    const blocks = [];
+    for (let i = 0; i < 5; i++) blocks.push({ p: i / 5, size: 26 + rnd() * 10, label: String(i).padStart(2, '0') });
+
+    function colors() {
+      const dark = currentTheme() === 'dark';
+      return dark
+        ? { line: 'rgba(76,201,240,', accent: 'rgba(76,201,240,', purple: 'rgba(150,120,255,', text: 'rgba(160,220,245,', alpha: 1 }
+        : { line: 'rgba(44,90,160,', accent: 'rgba(44,90,160,', purple: 'rgba(13,148,136,', text: 'rgba(44,90,160,', alpha: 0.75 };
+    }
+
+    function draw(t) {
+      const c = colors();
+      ctx.clearRect(0, 0, W, H);
+      // 右侧区域淡入，左侧文字区域保持干净
+      ctx.save();
+      const fade = ctx.createLinearGradient(W * 0.5, 0, W * 0.72, 0);
+      fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
+      // 哈希字符流
+      ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      ctx.textAlign = 'center';
+      cols.forEach((col, ci) => {
+        const x = col.x * W;
+        if (x > W - 8) return;
+        const lh = 15;
+        const shift = ((t / 1000) * col.speed + col.off) % lh;
+        for (let k = -1; k < H / lh + 1; k++) {
+          const y = k * lh + shift;
+          const a = (0.05 + 0.16 * ((k + ci) % 5) / 4) * c.alpha * Math.max(0, Math.min(1, (x - W * 0.5) / (W * 0.22)));
+          ctx.fillStyle = c.text + a.toFixed(3) + ')';
+          const idx = ((k + Math.floor(((t / 1000) * col.speed + col.off) / lh)) % col.chars.length + col.chars.length) % col.chars.length;
+          ctx.fillText(col.chars[idx], x, y);
+        }
+      });
+      // 缓慢流动的区块链（沿一条斜向曲线）
+      const x0 = W * 0.66, x1 = W * 0.97;
+      const path = p => {
+        const x = x0 + (x1 - x0) * p;
+        const y = H * 0.5 + Math.sin(p * Math.PI * 1.6 + 0.4) * H * 0.26;
+        return [x, y];
+      };
+      ctx.beginPath();
+      for (let i = 0; i <= 60; i++) { const [x, y] = path(i / 60); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      ctx.strokeStyle = c.line + (0.28 * c.alpha) + ')';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 6]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      blocks.forEach((b, i) => {
+        const p = (b.p + t / 60000) % 1;
+        const [x, y] = path(p);
+        const edge = Math.min(1, p / 0.12, (1 - p) / 0.12);
+        const a = Math.max(0, edge) * c.alpha;
+        const s = b.size;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(Math.sin(t / 5000 + i) * 0.06);
+        ctx.fillStyle = (i % 2 ? c.purple : c.accent) + (0.08 * a).toFixed(3) + ')';
+        ctx.strokeStyle = (i % 2 ? c.purple : c.accent) + (0.55 * a).toFixed(3) + ')';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(-s / 2, -s / 2, s, s, 6); else ctx.rect(-s / 2, -s / 2, s, s);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = (i % 2 ? c.purple : c.accent) + (0.7 * a).toFixed(3) + ')';
+        ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        ctx.fillText('#' + b.label, 0, 3.5);
+        ctx.restore();
+      });
+      ctx.restore();
+    }
+
+    let last = 0;
+    function loop(ts) {
+      if (heroAnim !== state || !canvas.isConnected) { return; }
+      if (!document.hidden && ts - last > 40) { draw(ts); last = ts; } // 约 25fps，足够柔和且省电
+      state.raf = requestAnimationFrame(loop);
+    }
+    if (reduce) { draw(0); } // 尊重“减少动态效果”：只画一帧静态画面
+    else { state.raf = requestAnimationFrame(loop); }
+    state.redraw = () => draw(performance.now());
+    window.addEventListener('resize', () => { if (canvas.isConnected) { resize(); draw(performance.now()); } }, { passive: true });
+  }
+
+
+  // ---------- 深色主题：插图分类（浅底图 / 深底图） ----------
+  // 浅底图在深色下加浅色圆角衬底、细边框和柔和阴影，看起来像有意的图片卡片；深底图保持原样。
+  // 通过缩小采样后的亮度中位数判断，跨域图片服务器允许匿名读取像素；读不到时按浅底图处理。
+  const imgToneCache = {};
+  function classifyImageTone(img) {
+    const apply = () => {
+      const key = img.currentSrc || img.src;
+      if (imgToneCache[key]) { img.classList.add(imgToneCache[key]); return; }
+      let tone = 'img-light';
+      try {
+        const w = 64, h = Math.max(1, Math.round(64 * img.naturalHeight / Math.max(1, img.naturalWidth)));
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, w, h);
+        const d = ctx.getImageData(0, 0, w, h).data;
+        const lum = [];
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] < 200) continue; // 忽略截图自带的透明阴影边
+          lum.push(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+        }
+        if (lum.length) {
+          lum.sort((a, b) => a - b);
+          tone = lum[Math.floor(lum.length / 2)] >= 128 ? 'img-light' : 'img-dark';
+        }
+      } catch (e) { tone = 'img-light'; }
+      imgToneCache[key] = tone;
+      img.classList.remove('img-light', 'img-dark');
+      img.classList.add(tone);
+    };
+    if (!img.crossOrigin && /^https?:/i.test(img.getAttribute('src') || '')) {
+      // 需要以匿名跨域方式重新请求，才能读取像素（服务器返回 Access-Control-Allow-Origin: *）
+      img.crossOrigin = 'anonymous';
+      const src = img.src; img.src = src;
+    }
+    if (img.complete && img.naturalWidth) apply();
+    else img.addEventListener('load', apply, { once: true });
+  }
+  function classifyDocImages(root) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll('.md-body img').forEach(classifyImageTone);
+  }
+
+  // ---------- 学习路径：文档页完成反馈 ----------
+  let pendingChainConfirm = null; // { idx, title } 从文档页底部完成某步并跳转后，在下一页顶部显示一次
+  let chainConfirmTimer = null;
+  function showChainConfirm() {
+    if (!pendingChainConfirm) return;
+    const info = pendingChainConfirm;
+    pendingChainConfirm = null;
+    const old = document.getElementById('chainConfirm');
+    if (old) old.remove();
+    const el = document.createElement('div');
+    el.id = 'chainConfirm';
+    el.className = 'chain-confirm';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    el.innerHTML = `<span class="ccf-block" aria-hidden="true">✓</span><span class="ccf-text"><b>${stepLabel(info.idx)}已上链 · 已确认</b><span class="ccf-title">${escapeHtml(info.title)}</span></span>`;
+    document.body.appendChild(el);
+    clearTimeout(chainConfirmTimer);
+    chainConfirmTimer = setTimeout(() => {
+      el.classList.add('leaving');
+      setTimeout(() => el.remove(), 400);
+    }, 3200);
+  }
+
   // ---------- 路由 ----------
   const main = document.getElementById('main');
   const nav = document.getElementById('nav');
@@ -313,6 +565,7 @@
   let currentDocId = null;
 
   function route() {
+    stopHeroChain(); // 离开首页时停止首页动画
     main.onscroll = null; // 清除上一页可能残留的目录滚动监听
     main.classList.remove('has-doc-toc', 'iq-active');
     const hash = location.hash || '#/home';
@@ -323,11 +576,17 @@
     else if (hash === '#/path') { currentDocId = null; renderPath(); }
     else if (hash === '#/interview') { currentDocId = null; renderInterview(); }
     else if (hash === '#/projects') { currentDocId = null; renderProjects(); }
+    else if (hash === '#/progress') { currentDocId = null; renderProgress(); }
     else if (hash.startsWith('#/search/')) { currentDocId = null; renderSearch(decodeURIComponent(hash.slice(9))); }
     else if (m) { currentDocId = m[2]; renderDoc(m[2], m[1] === 'cards'); }
     else { currentDocId = null; renderHome(); }
     renderNav();
     main.scrollTop = 0;
+    updateTopbarProgress();
+    enhanceA11y(main);
+    enhanceA11y(nav);
+    classifyDocImages(main);
+    showChainConfirm();
   }
 
   // ---------- 侧栏 ----------
@@ -340,7 +599,13 @@
     'project': '项目拆解',
   };
   function renderNav() {
-    let html = `<div class="nav-chapter path-entry motion-entry">
+    let html = `    <div class="nav-chapter path-entry">
+      <div class="nav-chapter-head ${location.hash === '#/path' ? 'path-active' : ''}" data-go-path="1" title="学习路径">
+        <span class="num">${ico('path')}</span>
+        <span>学习路径</span>
+      </div>
+    </div>
+<div class="nav-chapter path-entry motion-entry">
       <div class="nav-chapter-head ${location.hash === '#/motion' ? 'path-active' : ''}" data-go-motion="1" title="原理动画">
         <span class="num">${ico('motion')}</span>
         <span>原理动画</span>
@@ -352,12 +617,6 @@
         <span>原理笔记</span>
       </div>
     </div>
-    <div class="nav-chapter path-entry">
-      <div class="nav-chapter-head ${location.hash === '#/path' ? 'path-active' : ''}" data-go-path="1" title="学习路径">
-        <span class="num">${ico('path')}</span>
-        <span>学习路径</span>
-      </div>
-    </div>
     <div class="nav-chapter path-entry iq-entry">
       <div class="nav-chapter-head ${location.hash === '#/interview' ? 'path-active' : ''}" data-go-interview="1" title="面试中心">
         <span class="num">${ico('quiz')}</span>
@@ -365,9 +624,9 @@
       </div>
     </div>
     <div class="nav-chapter path-entry project-entry">
-      <div class="nav-chapter-head ${location.hash === '#/projects' ? 'path-active' : ''}" data-go-project="1" title="实战项目">
+      <div class="nav-chapter-head ${location.hash === '#/projects' ? 'path-active' : ''}" data-go-project="1" title="工具箱 · 实战项目">
         <span class="num">${ico('briefcase')}</span>
-        <span>实战项目</span>
+        <span>工具箱</span>
       </div>
     </div>
     <div class="nav-chapter path-entry course-entry ${courseOpen ? '' : 'closed'}">
@@ -379,7 +638,8 @@
     </div>
     <div class="course-sub ${courseOpen ? '' : 'closed'}">`;
     C.meta.chapters.forEach(ch => {
-      const docIds = ch.groups.reduce((a, g) => a.concat(g.docIds), []);
+      // 任务书（teacherDocId）也算本章文档，否则阅读任务书时本章不会自动展开、高亮项被藏起来
+      const docIds = ch.groups.reduce((a, g) => a.concat(g.docIds), []).concat(ch.teacherDocId ? [ch.teacherDocId] : []);
       // 默认折叠：只自动展开当前正在阅读的章节
       // 导航进入某章的优先级高于「手动收起」的记忆——从路径/首页跳到文档时必须展开，否则高亮项藏在折叠区里
       const containsCurrent = !!currentDocId && docIds.includes(currentDocId);
@@ -400,14 +660,26 @@
           <span style="overflow:hidden;text-overflow:ellipsis">${ico('book')} 任务书（老师要求）</span>
         </div>`;
       }
-      ch.groups.forEach(g => {
-        html += `<div class="nav-group">${g.name}</div>`;
+      ch.groups.forEach((g, gi) => {
+        // 分组默认收起；只自动展开当前文档所在的分组。
+        // 切换到新文档时，清掉该分组「手动收起」的记忆，保证高亮项可见；停留在同一篇时尊重手动收起。
+        const gKey = ch.id + '/' + gi;
+        const gIds = g.docIds.filter(id => docsById[id]);
+        const gHasCurrent = !!currentDocId && gIds.includes(currentDocId);
+        if (gHasCurrent && currentDocId !== lastNavDocId && navGroupOpen[gKey] === false) { delete navGroupOpen[gKey]; saveNavGroup(); }
+        const gOpen = navGroupOpen[gKey] !== undefined ? navGroupOpen[gKey] : gHasCurrent;
+        const gDone = gIds.filter(id => docProgress[id]).length;
+        html += `<div class="nav-group ${gOpen ? '' : 'closed'} ${gHasCurrent ? 'has-current' : ''}" data-group="${gKey}" aria-expanded="${gOpen}" title="${g.name}（${gIds.length} 篇）">
+          <span class="g-arrow">${gOpen ? '▾' : '▸'}</span>
+          <span class="g-name">${g.name}</span>
+          <span class="g-count" title="已完成 ${gDone} / ${gIds.length} 篇">${gDone ? gDone + '/' : ''}${gIds.length}</span>
+        </div>`;
         g.docIds.forEach(id => {
           const d = docsById[id];
           if (!d) return;
           const active = currentDocId === id ? 'active' : '';
           const doneCls = docProgress[id] ? 'done' : '';
-          html += `<div class="nav-doc ${active} ${doneCls} ${d.isTeacher ? 'is-teacher' : ''}" data-go="doc/${id}">
+          html += `<div class="nav-doc ${active} ${doneCls} ${d.isTeacher ? 'is-teacher' : ''} ${gOpen ? '' : 'g-hidden'}" data-go="doc/${id}" data-in-group="${gKey}">
             <span class="dot"></span>
             <span style="overflow:hidden;text-overflow:ellipsis">${d.title}</span>
             ${d.qa ? '<span class="qa-badge">卡</span>' : ''}
@@ -418,6 +690,20 @@
     });
     html += `</div>`; // course-sub 二级容器
     nav.innerHTML = html;
+    lastNavDocId = currentDocId;
+    // 分组标题：点击展开/收起该分组的资料（可同时展开多个分组）
+    nav.querySelectorAll('.nav-group[data-group]').forEach(el => {
+      el.onclick = () => {
+        const key = el.dataset.group;
+        const willOpen = el.classList.contains('closed');
+        navGroupOpen[key] = willOpen;
+        saveNavGroup();
+        el.classList.toggle('closed', !willOpen);
+        el.setAttribute('aria-expanded', String(willOpen));
+        el.querySelector('.g-arrow').textContent = willOpen ? '▾' : '▸';
+        nav.querySelectorAll('.nav-doc[data-in-group]').forEach(d => { if (d.dataset.inGroup === key) d.classList.toggle('g-hidden', !willOpen); });
+      };
+    });
     // 文档阅读态：把高亮项滚进侧栏可视区（block:nearest 只滚侧栏容器，不影响主区）
     if (currentDocId) {
       const activeEl = nav.querySelector('.nav-doc.active');
@@ -502,6 +788,128 @@
     return idx > stats.nextIdx;
   }
 
+
+  // ---------- 学习路径辅助 ----------
+  // 某一步的资料列表（按顺序）：[{ kind: 'doc'|'cards'|'motion'|'link', ... }]
+  function stepResources(st) {
+    const out = [];
+    if (!st) return out;
+    if (st.motion) out.push({ kind: 'motion', hash: '#/motion', title: '原理动画 · 动画学堂' });
+    (st.docs || []).forEach(r => { const d = resolveRef(r); if (d) out.push({ kind: 'doc', id: d.id, hash: d.hash, title: d.title }); });
+    if (st.cards) { const d = resolveRef(st.cards); if (d) out.push({ kind: 'cards', id: d.id, hash: '#/cards/' + d.id, title: d.title }); }
+    if (st.link) out.push({ kind: 'link', url: st.link.url, title: st.link.name });
+    return out;
+  }
+  // 点击「开始学习」时打开的目标：第一份资料
+  function stepTargetHash(stepId) {
+    const st = LP.steps.find(x => x.id === stepId);
+    const r = stepResources(st)[0];
+    if (!r) return null;
+    if (r.kind === 'link') { window.open(r.url, '_blank', 'noopener'); return '#/path'; }
+    return r.hash;
+  }
+  // 当前页面（文档 / 卡片 / 原理动画）对应的路径步骤：优先进行中的，其次未完成的，最后任意匹配
+  function stepsForCurrent(docId, cardMode) {
+    const hash = location.hash;
+    return LP.steps.map((st, i) => ({ st, i })).filter(({ st }) => {
+      if (hash === '#/motion') return !!st.motion;
+      if (!docId) return false;
+      const inDocs = (st.docs || []).some(r => { const d = resolveRef(r); return d && d.id === docId; });
+      const inCards = !!st.cards && (() => { const d = resolveRef(st.cards); return d && d.id === docId; })();
+      return inDocs || inCards;
+    });
+  }
+  function pickStep(list) {
+    return list.find(x => pathProgress[x.st.id] === 'doing') || list.find(x => pathProgress[x.st.id] !== 'done') || list[0] || null;
+  }
+  function stepLabel(i) { return '第 ' + (i + 1) + ' 步'; }
+  // 资料页顶部：属于路径第 N 步
+  function pathTopBanner(docId) {
+    const hit = pickStep(stepsForCurrent(docId));
+    if (!hit) return '';
+    const { st, i } = hit;
+    const state = pathProgress[st.id] || 'todo';
+    const more = stepsForCurrent(docId).length - 1;
+    return `<div class="path-banner">
+      <a href="#/path" class="pb-back">← 学习路径</a>
+      <span class="pb-text">属于路径<b>${stepLabel(i)}</b> · ${escapeHtml(st.t)}</span>
+      <span class="step-state st-${state}">${state === 'done' ? '已完成' : state === 'doing' ? '进行中' : '未开始'}</span>
+      ${more > 0 ? `<span class="pb-more">另有 ${more} 步也用到本页</span>` : ''}
+    </div>`;
+  }
+  // 资料页底部：完成本步，进入下一步
+  function pathBottomBar(docId) {
+    const hit = pickStep(stepsForCurrent(docId));
+    if (!hit) return '';
+    const { st, i } = hit;
+    const next = LP.steps[i + 1];
+    const state = pathProgress[st.id] || 'todo';
+    return `<div class="path-bottom">
+      <div class="pbt-info">
+        <div class="pbt-label">学习路径 · ${stepLabel(i)} / 共 ${LP.steps.length} 步</div>
+        <div class="pbt-title">${escapeHtml(st.t)}</div>
+        ${next ? `<div class="pbt-next">下一步：${escapeHtml(next.t)}</div>` : '<div class="pbt-next">这是路径的最后一步 🎉</div>'}
+      </div>
+      <div class="pbt-actions">
+        ${state !== 'done'
+          ? `<button class="btn primary" data-path-done="${st.id}">${next ? '完成本步，进入下一步 →' : '完成本步 🎉'}</button>`
+          : `<span class="pbt-done">${ico('check')} 本步已完成</span>${next ? `<button class="btn primary" data-path-next="${next.id}">进入下一步 →</button>` : ''}`}
+      </div>
+    </div>`;
+  }
+  function bindPathBars() {
+    main.querySelectorAll('[data-path-done]').forEach(el => el.onclick = () => {
+      const id = el.dataset.pathDone;
+      pathProgress[id] = 'done'; savePath();
+      justConfirmedStep = id;
+      const i = LP.steps.findIndex(s => s.id === id);
+      const st = LP.steps[i];
+      const next = LP.steps[i + 1];
+      pendingChainConfirm = { id, idx: i, title: st.t }; // 跳转后在下一页显示「已上链 · 已确认」
+      toast(`完成「${st.t}」✅`);
+      if (next) {
+        if (stepLocked(i + 1)) { location.hash = '#/path'; return; }
+        if (pathProgress[next.id] !== 'done') { pathProgress[next.id] = 'doing'; savePath(); }
+        const target = stepTargetHash(next.id) || '#/path';
+        if (location.hash === target) route(); else location.hash = target;
+      } else {
+        location.hash = '#/path';
+      }
+    });
+    main.querySelectorAll('[data-path-next]').forEach(el => el.onclick = () => {
+      const target = stepTargetHash(el.dataset.pathNext) || '#/path';
+      if (location.hash === target) route(); else location.hash = target;
+    });
+  }
+  // 文档标记已读后：把引用该文档且尚未开始的路径步骤标为进行中
+  function markStepsDoingForDoc(docId) {
+    let changed = 0;
+    LP.steps.forEach(st => {
+      const refs = [...(st.docs || []), ...(st.cards ? [st.cards] : [])];
+      if (refs.some(r => { const d = resolveRef(r); return d && d.id === docId; }) && !pathProgress[st.id]) {
+        pathProgress[st.id] = 'doing'; changed++;
+      }
+    });
+    if (changed) savePath();
+    return changed;
+  }
+
+  let pendingPathStage = null;
+  let justConfirmedStep = null; // 刚被标记完成的步骤，用于播放一次「已确认」动画
+  // ---------- 学习路径：阶段折叠 ----------
+  const LS_PATH_STAGE = 'bcr_path_stage_open_v1';
+  let pathStageOpen = {};
+  let pathStageCur = null;
+  try { const o = JSON.parse(localStorage.getItem(LS_PATH_STAGE) || '{}'); pathStageOpen = o.open || {}; pathStageCur = (o.cur === undefined ? null : o.cur); } catch (e) {}
+  function savePathStageOpen() { try { localStorage.setItem(LS_PATH_STAGE, JSON.stringify({ cur: pathStageCur, open: pathStageOpen })); } catch (e) {} }
+  function currentPathStage() {
+    const doing = LP.steps.find(s => pathProgress[s.id] === 'doing');
+    if (doing) return doing.stage;
+    const ni = pathStats().nextIdx;
+    const st = LP.steps[Math.min(ni, LP.steps.length - 1)];
+    return st ? st.stage : 0;
+  }
+
   function renderPath() {
     const stats = pathStats();
     const circ = 2 * Math.PI * 30;
@@ -519,7 +927,7 @@
     const heroHtml = nextStep ? `<div class="path-hero" id="pathHero">
         <div class="ph-left">
           <div class="ph-label">下一步推荐</div>
-          <div class="ph-title">Step ${String(stats.nextIdx + 1).padStart(2, '0')} · ${nextStep.t}</div>
+          <div class="ph-title">${stepLabel(stats.nextIdx)} · ${nextStep.t}</div>
           <div class="ph-desc">${nextStep.d}</div>
           <div class="ph-meta">${ico('clock')} 预计 ${nextStep.h} 小时 · 完成后自动进入下一步</div>
         </div>
@@ -530,27 +938,48 @@
         </div></div>`;
 
     let stagesHtml = '';
-    for (let s = 1; s <= 5; s++) {
-      const ch = C.meta.chapters[s - 1];
+    const stageDefs = (LP.stages && LP.stages.length)
+      ? LP.stages
+      : C.meta.chapters.map((c, i) => ({ stage: i + 1, chapter: c.id }));
+    const STAGE_CN = ['零', '一', '二', '三', '四', '五', '六', '七'];
+    // 默认只展开「当前阶段」：进行中步骤所在阶段，否则下一步所在阶段；全新进度即阶段 0。
+    // 用户手动展开/折叠记在 localStorage；当前阶段变化时（完成一步进入新阶段）清掉记录，回到默认。
+    const curStage = currentPathStage();
+    if (pathStageCur !== curStage) {
+      pathStageCur = curStage;
+      pathStageOpen = {};
+      savePathStageOpen();
+    }
+    stageDefs.forEach((sd, sdIdx) => {
+      const s = sd.stage;
+      const stageOpen = pathStageOpen[s] !== undefined ? !!pathStageOpen[s] : s === curStage;
+      const chMeta = C.meta.chapters.find(c => c.id === sd.chapter) || {};
+      const ch = { num: sd.num || chMeta.num || String(s), title: sd.title || chMeta.title || '', weeks: sd.weeks || chMeta.weeks || '' };
       const steps = LP.steps.map((st, i) => ({ ...st, idx: i })).filter(st => st.stage === s);
       const done = steps.filter(st => pathProgress[st.id] === 'done').length;
-      stagesHtml += `<div class="path-stage">
-        <div class="path-stage-head">
+      const stageAllDone = steps.length > 0 && done === steps.length;
+      stagesHtml += `<div class="path-stage ${sdIdx === stageDefs.length - 1 ? 'stage-last' : ''} ${stageAllDone ? 'stage-linked' : ''} ${stageOpen ? '' : 'stage-collapsed'}" data-stage="${s}">
+        <div class="path-stage-head" data-stage-toggle="${s}" role="button" tabindex="0" aria-expanded="${stageOpen}" title="${stageOpen ? '折叠' : '展开'}这一阶段">
+          <span class="ps-arrow" aria-hidden="true">${stageOpen ? '▾' : '▸'}</span>
           <span class="ps-badge">${ch.num}</span>
           <span class="ps-title">${ch.title}</span>
-          <span class="ps-weeks">阶段${'一二三四五'[s - 1]} · 共 ${ch.weeks} 周</span>
+          <span class="ps-weeks">阶段${STAGE_CN[s] || s}${ch.weeks ? ' · 共 ' + ch.weeks + ' 周' : ''}</span>${sd.tag ? `<span class="ps-tag">${sd.tag}</span>` : ''}
           <div class="ps-bar"><div style="width:${steps.length ? done / steps.length * 100 : 0}%"></div></div>
           <span class="ps-count ${done === steps.length ? 'all-done' : ''}">${done} / ${steps.length} 已完成</span>
         </div>
+        <div class="path-stage-body">
+        ${sd.note ? `<div class="path-stage-note">${ico('pin')} ${sd.note} <span class="doc-chip" data-goto-step="z01">从阶段 0 开始 →</span></div>` : ''}
         <div class="path-steps">`;
-      steps.forEach(st => {
+      steps.forEach((st, si) => {
         const state = pathProgress[st.id] || 'todo';
         const locked = stepLocked(st.idx);
+        const isLastInStage = si === steps.length - 1;
         const docChips = (st.docs || []).map(r => {
           const d = resolveRef(r);
           return d ? `<span class="doc-chip" data-goto="${d.hash}">${d.title || r.split('/')[1]}</span>` : '';
         }).join('');
         const cardChip = st.cards ? `<span class="doc-chip card" data-goto="#/cards/${resolveRef(st.cards).id}">${ico('cards')} ${(resolveRef(st.cards) || {}).title || st.cards.split('/')[1]}</span>` : '';
+        const motionChip = st.motion ? `<span class="doc-chip motion" data-goto="#/motion">${ico('motion')} 原理动画 · 动画学堂入口</span><span class="doc-chip ext" data-url="${MOTION.url}" title="${MOTION.url}">直接打开动画学堂 ↗</span>` : '';
         const extChip = st.link ? `<span class="doc-chip ext" data-url="${st.link.url}" title="${st.link.url}">📖 ${st.link.name} ↗</span>` : '';
         const action = locked
           ? `<button class="btn small" disabled>🔒 待解锁</button>`
@@ -559,23 +988,22 @@
             : state === 'doing'
               ? `<button class="btn small primary" data-done="${st.id}">标记完成</button>`
               : `<button class="btn small" data-start="${st.id}">开始学习</button>`;
-        stagesHtml += `<div class="path-step ${state} ${locked ? 'locked' : ''}" id="step-${st.id}">
-          <div class="step-dot"></div>
+        stagesHtml += `<div class="path-step ${state} ${locked ? 'locked' : ''} ${st.quiz ? 'quiz-step' : ''} ${isLastInStage ? 'chain-last' : ''} ${state === 'done' ? 'chain-linked' : ''} ${justConfirmedStep === st.id ? 'just-confirmed' : ''}" id="step-${st.id}">
+          <div class="step-block" title="${stepLabel(st.idx)}"><span class="sb-num">${String(st.idx + 1).padStart(2, '0')}</span></div>
           <div class="step-body">
             <div class="step-title-row">
-              <span class="step-num">STEP ${String(st.idx + 1).padStart(2, '0')}</span>
-              <span class="step-title">${st.t}</span>
-              <span class="step-state st-${state}">${state === 'done' ? '已完成' : state === 'doing' ? '进行中' : '未开始'}</span>
+              <span class="step-title">${st.quiz ? '<span class="step-quiz-badge">测验</span>' : ''}${st.t}</span>
+              <span class="step-state st-${state}">${state === 'done' ? ico('check') + ' 已上链 · 已确认' : state === 'doing' ? '进行中' : '未开始'}</span>
               <span class="step-hours">${ico('clock')} ${st.h} 小时</span>
             </div>
             <div class="step-desc">${st.d}</div>
-            ${(docChips || cardChip || extChip) ? `<div class="step-docs">${docChips}${cardChip}${extChip}</div>` : ''}
+            ${(docChips || cardChip || extChip || motionChip) ? `<div class="step-docs">${motionChip}${docChips}${cardChip}${extChip}</div>` : ''}
           </div>
           <div class="step-action">${action}</div>
         </div>`;
       });
-      stagesHtml += `</div></div>`;
-    }
+      stagesHtml += `</div></div></div>`;
+    });
 
     main.innerHTML = `<div class="main-inner">
       <div class="path-header">
@@ -592,18 +1020,31 @@
         <span class="stat-pill">${ico('clock')} 剩余约 <b>${stats.hoursLeft}</b> 小时</span>
         <button class="btn small" id="strictToggle">${pathStrict ? `${ico('lock')} 严格模式已开启（按顺序解锁）` : `${ico('unlock')} 自由模式（可跳跃学习）`}</button>
       </div>
+      <div class="path-legend"><span>每个步骤是一个「区块」，按顺序连成一条链</span><span><b>■</b> 已上链 · 已确认</span></div>
       ${heroHtml}
       ${stagesHtml}
     </div>`;
 
     main.querySelectorAll('[data-start]').forEach(el => el.onclick = () => {
-      pathProgress[el.dataset.start] = 'doing'; savePath();
-      toast('开始学习，加油 🚀'); renderPath();
-      const el2 = document.getElementById('step-' + el.dataset.start);
-      if (el2) el2.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const id = el.dataset.start;
+      if (pathProgress[id] !== 'done') { pathProgress[id] = 'doing'; savePath(); }
+      const target = stepTargetHash(id);
+      if (target) {
+        toast('开始学习，加油 🚀');
+        if (location.hash === target) route(); else location.hash = target;
+      } else {
+        toast('开始学习，加油 🚀'); renderPath();
+        const el2 = document.getElementById('step-' + id);
+        if (el2) el2.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+    main.querySelectorAll('[data-goto-step]').forEach(el => el.onclick = () => {
+      const e2 = document.getElementById('step-' + el.dataset.gotoStep);
+      if (e2) e2.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
     main.querySelectorAll('[data-done]').forEach(el => el.onclick = () => {
       pathProgress[el.dataset.done] = 'done'; savePath();
+      justConfirmedStep = el.dataset.done;
       const st = LP.steps.find(s => s.id === el.dataset.done);
       toast(`完成「${st.t}」✅`); renderPath();
     });
@@ -618,6 +1059,53 @@
       toast(pathStrict ? '严格模式：只有完成当前步骤才能解锁下一步' : '自由模式：所有步骤均可学习');
       renderPath();
     };
+    if (justConfirmedStep) {
+      const jc = document.getElementById('step-' + justConfirmedStep);
+      justConfirmedStep = null;
+      if (jc) jc.scrollIntoView({ block: 'nearest' });
+    }
+    main.querySelectorAll('[data-stage-toggle]').forEach(head => {
+      const toggle = () => {
+        const stg = head.closest('.path-stage');
+        const s = head.dataset.stageToggle;
+        const willOpen = stg.classList.contains('stage-collapsed');
+        pathStageOpen[s] = willOpen; savePathStageOpen();
+        stg.classList.toggle('stage-collapsed', !willOpen);
+        head.setAttribute('aria-expanded', String(willOpen));
+        head.title = (willOpen ? '折叠' : '展开') + '这一阶段';
+        const arrow = head.querySelector('.ps-arrow');
+        if (arrow) arrow.textContent = willOpen ? '▾' : '▸';
+      };
+      head.onclick = toggle;
+    });
+    if (pendingPathStage) {
+      const cid = pendingPathStage; pendingPathStage = null;
+      const sd = ((LP.stages && LP.stages.length) ? LP.stages : []).find(x => x.chapter === cid);
+      const first = sd ? LP.steps.find(st => st.stage === sd.stage) : null;
+      if (sd) {
+        const stgEl = main.querySelector('.path-stage[data-stage="' + sd.stage + '"]');
+        const headEl = stgEl && stgEl.querySelector('[data-stage-toggle]');
+        if (stgEl && stgEl.classList.contains('stage-collapsed') && headEl) headEl.click();
+      }
+      const el = first && document.getElementById('step-' + first.id);
+      const target = el ? el.closest('.path-stage') : null;
+      if (target) setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }), 40);
+    }
+  }
+
+  // 首页「继续学习」的去向：优先进行中的步骤，其次第一个未完成的步骤（即下一步）；全新进度为第 1 步
+  function resumeTarget() {
+    const hasProgress = LP.steps.some(s => pathProgress[s.id]) || Object.keys(docProgress).some(id => docsById[id] && docProgress[id]);
+    const doingIdx = LP.steps.findIndex(s => pathProgress[s.id] === 'doing');
+    const stats = pathStats();
+    if (stats.nextIdx >= LP.steps.length && doingIdx === -1) return { allDone: true, hasProgress: true, hash: '#/path' };
+    const idx = doingIdx >= 0 ? doingIdx : Math.max(0, stats.nextIdx);
+    const step = LP.steps[idx];
+    const r = stepResources(step)[0];
+    let hash = '#/path';
+    let start = false;
+    if (r && r.kind !== 'link') { hash = r.hash; start = true; }
+    return { idx, step, hash, start, doing: doingIdx >= 0, hasProgress: hasProgress || doingIdx >= 0 || stats.done > 0, allDone: false };
   }
 
   // ---------- 首页 ----------
@@ -635,20 +1123,6 @@
     const knownTotal = Object.keys(cardProgress).filter(id => cardProgress[id] === 'known').length;
     const iqCount = (window.__INTERVIEW__ || { questions: [] }).questions.length;
 
-    const projectsHtml = `<div class="home-section-label project-label">实战项目</div>
-      <div class="project-grid">${PROJECTS.map(p => `
-        <a class="project-card" href="${p.url}" target="_blank" rel="noopener noreferrer">
-          <div class="pc-head">
-            <span class="pc-icon">${ico(p.icon)}</span>
-            <span class="pc-name">${p.name}</span>
-            <span class="pc-arrow" aria-hidden="true">↗</span>
-          </div>
-          <div class="pc-tagline">${p.tagline}</div>
-          <div class="pc-desc">${p.desc}</div>
-          <div class="pc-tags">${p.tags.map(t => `<span class="pc-tag">${t}</span>`).join('')}</div>
-          <div class="pc-foot">${ico('link')}${p.linkLabel} · 新窗口打开</div>
-        </a>`).join('')}</div>`;
-
     // 阶段卡瘦身：一条进度条 + 一行状态；零值时不显示数字
     let cardsHtml = C.meta.chapters.map(ch => {
       const st = chapterStats(ch);
@@ -656,7 +1130,7 @@
       const statLine = st.readCount > 0
         ? `已读 <b>${st.readCount}/${st.total}</b> 篇${st.cardTotal ? ` · 卡片掌握 <b>${st.known}/${st.cardTotal}</b> 张` : ''}`
         : `<span class="cc-empty">还没有进度 · 开始读第一篇后这里会亮起来</span>`;
-      return `<div class="chapter-card" data-go="doc/${ch.teacherDocId}">
+      return `<div class="chapter-card" data-go-stage="${ch.id}" role="link" tabindex="0" title="进入学习路径中的这一阶段">
         <div class="cc-head">
           <span class="cc-num">阶段 ${ch.num}</span>
           <h3>${ch.title}</h3>
@@ -668,38 +1142,19 @@
       </div>`;
     }).join('');
 
-    const motionCta = `<div class="path-cta motion-cta" data-go-motion="1">
-      <div class="cta-left">
-        <div class="cta-title">${ico('motion')}原理动画 · 入门第一站</div>
-        <div class="cta-sub">33 关 Three.js 交互动画 · 哈希雪崩 / Merkle 汇聚 / 共识收敛 / 51% 攻击逐帧演示 · 配精讲、测验与 Boss 战</div>
-      </div>
-      <button class="btn primary">打开动画学堂</button>
-    </div>`;
-
-    const pathCta = (() => {
+    // 首页唯一主按钮「继续学习」：有进度时进入当前该学的那一步，没有进度时进入路径第 1 步
+    const continueHtml = (() => {
       if (!LP.steps.length) return '';
+      const r = resumeTarget();
       const st = pathStats();
-      return `<div class="path-cta" data-go-path="1">
-        <div class="cta-left">
-          <div class="cta-title">${ico('path')}学习路径</div>
-          <div class="cta-sub">${LP.steps.length} 步有序路线 · 每步带资料与预计时长 · ${st.done > 0 ? `你已完成 ${st.done} 步，下一步是「${LP.steps[st.nextIdx].t}」` : '从 Go 基础一路走到项目拆解'}</div>
-        </div>
-        <button class="btn primary">${st.done > 0 ? '继续学习' : '开始学习'}</button>
-      </div>`;
-    })();
-
-    const iqCta = (() => {
-      const IQD = window.__INTERVIEW__;
-      if (!IQD || !IQD.questions.length) return '';
-      const known = IQD.questions.filter(q => iqProgress[q.id] === 'known').length;
-      const pct = Math.round(known / IQD.questions.length * 100);
-      return `<div class="path-cta iq-cta" data-go-interview="1">
-        <div class="cta-left">
-          <div class="cta-title">${ico('quiz')}面试中心 · ${IQD.questions.length} 道题</div>
-          <div class="cta-sub">${IQD.categories.length} 大主题自测 · 模拟面试 · 错题本${known > 0 ? ` · 已掌握 ${known}（${pct}%）` : ''}</div>
-        </div>
-        <button class="btn primary iq-btn">开始自测</button>
-      </div>`;
+      let sub;
+      if (r.allDone) sub = '已完成全部 ' + st.total + ' 步，可以回到学习路径回顾';
+      else if (!r.hasProgress) sub = '从' + stepLabel(0) + '开始 · ' + escapeHtml(r.step.t);
+      else sub = '已完成 ' + st.done + ' / ' + st.total + ' 步 · ' + (r.doing ? '继续' : '下一步') + '：' + stepLabel(r.idx) + escapeHtml(r.step.t);
+      return '<div class="home-continue">'
+        + '<button class="btn primary big" id="homeContinue">' + (r.allDone ? '查看学习路径' : '继续学习') + ' →</button>'
+        + '<span class="hc-sub">' + sub + '</span>'
+      + '</div>';
     })();
 
     // 统计收成一行小字，零值项（已读/掌握）隐藏
@@ -710,61 +1165,46 @@
 
     main.innerHTML = `<div class="main-inner">
       <div class="home-hero">
+        <canvas class="hero-chain" id="heroChain" aria-hidden="true"></canvas>
         <h1><svg width="26" height="26" viewBox="0 0 24 24" fill="none" style="vertical-align:-5px;margin-right:6px" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="lgHero" x1="0" y1="24" x2="24" y2="0" gradientUnits="userSpaceOnUse"><stop style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--accent-2)"/></linearGradient></defs><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" stroke="url(#lgHero)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 11a4 4 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" stroke="url(#lgHero)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>共识笔记 · 区块链开发学习中心</h1>
-        <p>从原理动画入门，再走四条学习阶段 + 四个项目拆解 + 面试题库 + 两个实战项目，按课程阶段整理；原理笔记按主题沉淀底层原理，随时翻查。适合系统复习，也可以直接照着学习。</p>
+        <p>零基础从「阶段 0 · 区块链基础」和原理动画开始，再沿学习路径依次学习 Go 后端、Solidity 智能合约、Go-Ethereum 后端实战、合约实战与项目拆解；配合复习卡片和面试题库自测，在工具箱里动手验证。原理笔记按主题沉淀底层原理，方便随时翻查。</p>
         <div class="home-meta">${metaLine}</div>
       </div>
-      ${motionCta}
-      <div class="home-dual">${pathCta}${iqCta}</div>
-      <div class="path-cta principle-cta" data-go="principles">
-        <div class="cta-left">
-          <div class="cta-title">${ico('book')}原理笔记</div>
-          <div class="cta-sub">把遇到的底层原理一篇篇沉淀下来 · 按主题分组 · 长期查阅，越攒越厚</div>
-        </div>
-        <button class="btn primary">打开原理笔记</button>
-      </div>
+      ${continueHtml}
       <div class="home-section-label">学习阶段</div>
       <div class="chapter-grid">${cardsHtml}</div>
-      ${projectsHtml}
     </div>`;
 
-    main.querySelectorAll('[data-go]').forEach(el => {
-      el.onclick = () => { location.hash = '#/' + el.dataset.go; };
+    main.querySelectorAll('[data-go-stage]').forEach(el => {
+      el.onclick = () => { pendingPathStage = el.dataset.goStage; if (location.hash === '#/path') route(); else location.hash = '#/path'; };
     });
-    const motionCtaEl = main.querySelector('[data-go-motion]');
-    if (motionCtaEl) motionCtaEl.onclick = () => { location.hash = '#/motion'; };
-    const cta = main.querySelector('[data-go-path]');
-    if (cta) cta.onclick = () => { location.hash = '#/path'; };
-    const iqCtaEl = main.querySelector('[data-go-interview]');
-    if (iqCtaEl) iqCtaEl.onclick = () => { location.hash = '#/interview'; };
+    startHeroChain(document.getElementById('heroChain'));
+    const contBtn = document.getElementById('homeContinue');
+    if (contBtn) contBtn.onclick = () => {
+      const r = resumeTarget();
+      if (r.start && pathProgress[r.step.id] !== 'done') { pathProgress[r.step.id] = 'doing'; savePath(); }
+      if (location.hash === r.hash) route(); else location.hash = r.hash;
+    };
   }
 
   // ---------- 原理笔记（独立模块：按主题分组沉淀原理文章） ----------
   function renderPrinciples() {
     const groups = C.meta.principles || [];
     const total = groups.reduce((n, g) => n + g.docIds.length, 0);
-    const groupHtml = groups.map(g => {
-      const docs = g.docIds.map(id => docsById[id]).filter(Boolean);
-      const items = docs.map(d => {
-        const done = docProgress[d.id] ? 'done' : '';
-        return `<div class="pr-doc ${done}" data-go="doc/${d.id}">
-          <span class="pr-dot"></span><span class="pr-doc-title">${d.title}</span><span class="pr-go">阅读 →</span>
-        </div>`;
-      }).join('');
-      const empty = docs.length ? '' : '<div class="pr-empty">还没有文章 · 遇到原理时慢慢补</div>';
-      return `<section class="pr-group">
-        <div class="pr-group-head"><h2>${g.name}</h2><span class="pr-cnt">${docs.length} 篇</span></div>
-        <div class="pr-docs">${items}${empty}</div>
-      </section>`;
+    const listHtml = groups.flatMap(g => g.docIds.map(id => ({ d: docsById[id], topic: g.name })).filter(x => x.d)).map(({ d, topic }) => {
+      const done = docProgress[d.id] ? 'done' : '';
+      return `<div class="pr-doc ${done}" data-go="doc/${d.id}">
+        <span class="pr-dot"></span><span class="pr-topic">${topic}</span><span class="pr-doc-title">${d.title}</span>${done ? '<span class="pr-read">✓ 已读</span>' : ''}<span class="pr-go">阅读 →</span>
+      </div>`;
     }).join('');
     main.innerHTML = `<div class="main-inner principle-page">
       <section class="pr-hero">
         <div class="m-eyebrow">${ico('book')} 原理沉淀 · 长期查阅</div>
         <h1>原理笔记</h1>
-        <p>把工作和学习中遇到的底层原理，一篇篇记下来。按主题分组，随时翻查——这里没有"学完"，只有"越攒越厚"。</p>
+        <p>把工作和学习中遇到的底层原理，一篇篇记下来，随时翻查——这里没有"学完"，只有"越攒越厚"。</p>
         <div class="pr-hero-stat"><b>${total}</b> 篇文章 · <b>${groups.length}</b> 个主题</div>
       </section>
-      <div class="pr-groups">${groupHtml}</div>
+      <div class="pr-groups"><div class="pr-docs pr-flat">${listHtml}</div></div>
     </div>`;
     main.querySelectorAll('[data-go]').forEach(el => {
       el.onclick = () => { location.hash = '#/' + el.dataset.go; };
@@ -783,7 +1223,6 @@
       { icon: 'standard',t: '撮合引擎' },
     ];
     const stats = [
-      { n: '33', u: '关', t: '原理动画', icon: 'motion' },
       { n: '33', u: '篇', t: '配套精讲', icon: 'book' },
       { n: '24', u: '步', t: '实战演练', icon: 'check' },
       { n: '4',  u: '大', t: '学习模块', icon: 'cards' },
@@ -794,6 +1233,7 @@
       { n: '03', icon: 'check', t: '再验证 · 回动画点一遍', d: '遇到卡壳的概念，回到动画点一遍、改个参数，直觉和细节就对上了。' },
     ];
     main.innerHTML = `<div class="main-inner motion-page">
+      ${pathTopBanner(null)}
       <section class="m-hero">
         <div class="m-hero-mesh" aria-hidden="true"></div>
         <div class="m-hero-copy">
@@ -823,8 +1263,12 @@
       <div class="m-flow">
         ${flow.map((s, i) => `<div class="m-step"><span class="ms-n">${s.n}</span><div class="ms-copy"><h3>${ico(s.icon)}${s.t}</h3><p>${s.d}</p></div>${i < flow.length - 1 ? '<span class="ms-arrow">→</span>' : ''}</div>`).join('')}
       </div>
+      ${pathBottomBar(null)}
     </div>`;
   }
+
+  // 原理动画页的路径按钮
+  (() => { const _rm = renderMotion; renderMotion = function () { _rm(); bindPathBars(); }; })();
 
   // ---------- 工具箱（学习中的实用工具） ----------
   function renderProjects() {
@@ -888,7 +1332,7 @@
                    <span data-mode="read" class="${cardMode ? '' : 'on'}">📄 阅读</span>
                    <span data-mode="cards" class="${cardMode ? 'on' : ''}">${ico('cards')} 卡片 ×${cardCount}</span>
                  </div>` : ''}
-          <button class="btn ${done ? 'btn-done' : ''}" id="markBtn">${done ? '✓ 已读' : '标记为已读'}</button>
+          <button class="btn ${done ? 'btn-done' : ''}" id="markBtn">${done ? '✓ 已读' : '标记本文已读'}</button>
         </div>
       </div>
       <h1>${d.title}</h1>`;
@@ -905,7 +1349,7 @@
       const { html, toc } = renderMD(mdText);
       if (toc.length > 2) {
         const links = toc.map(t =>
-          `<a href="javascript:void(0)" class="${t.level === 'H3' ? 'l3' : ''}" data-anchor="${t.id}">${t.text}</a>`).join('');
+          `<a href="javascript:void(0)" class="${t.level === 'H3' ? 'l3' : ''}" data-anchor="${t.id}" title="${escapeHtml(t.text)}">${t.text}</a>`).join('');
         // 文内目录（窄屏回退用）
         body = `<div class="toc toc-inline"><div class="toc-title">目录</div>${links}</div>` + html;
         // 右侧悬浮目录（宽屏显示）
@@ -915,14 +1359,19 @@
       }
     }
 
-    main.innerHTML = `<div class="main-inner">${header}${body}${pagerHtml(docId)}</div>${tocFloat}`;
+    main.innerHTML = `<div class="main-inner">${pathTopBanner(docId)}${header}${body}${pathBottomBar(docId)}${pagerHtml(docId)}</div>${tocFloat}`;
+    bindPathBars();
     if (tocFloat) main.classList.add('has-doc-toc'); // 宽屏下给内容区让出右侧目录位
 
     // 交互绑定
     const markBtn = document.getElementById('markBtn');
     markBtn.onclick = () => {
-      if (docProgress[docId]) { delete docProgress[docId]; toast('已取消已读标记'); }
-      else { docProgress[docId] = true; toast('已标记为已读 ✅'); }
+      if (docProgress[docId]) { delete docProgress[docId]; toast('已取消本文已读标记'); }
+      else {
+        docProgress[docId] = true;
+        const n = markStepsDoingForDoc(docId);
+        toast(n ? `已标记本文已读 ✅ 路径中对应的 ${n} 步已标为进行中` : '已标记本文已读 ✅');
+      }
       saveDoc();
       renderDoc(docId, cardMode);
     };
@@ -967,6 +1416,8 @@
 
   // ---------- 上一篇 / 下一篇（按侧栏导航顺序） ----------
   function pagerHtml(docId) {
+    const d0 = docsById[docId];
+    if (d0 && d0.chapter === 'principles') return principlePagerHtml(docId);
     const idx = navOrder.indexOf(docId);
     const prev = idx > 0 ? docsById[navOrder[idx - 1]] : null;
     const next = idx >= 0 && idx < navOrder.length - 1 ? docsById[navOrder[idx + 1]] : null;
@@ -976,8 +1427,25 @@
         ${dir === 'next'
           ? `<span class="pager-title">${d.title}</span><span class="pager-label">下一篇 →</span>`
           : `<span class="pager-label">← 上一篇</span><span class="pager-title">${d.title}</span>`}
-        <span class="pager-ch">阶段 ${C.meta.chapters.find(c => c.id === d.chapter).num}</span>
+        <span class="pager-ch">阶段 ${(C.meta.chapters.find(c => c.id === d.chapter) || {}).num || ''}</span>
       </a>` : `<span class="pager-btn ${dir} empty"></span>`;
+    return `<div class="doc-pager">${btn(prev, 'prev')}${btn(next, 'next')}</div>`;
+  }
+
+  function principlePagerHtml(docId) {
+    const idx = principleOrder.indexOf(docId);
+    if (idx < 0) return '';
+    const prev = idx > 0 ? docsById[principleOrder[idx - 1]] : null;
+    const next = idx < principleOrder.length - 1 ? docsById[principleOrder[idx + 1]] : null;
+    const btn = (d, dir) => d ? `
+      <a class="pager-btn ${dir}" href="#/doc/${d.id}" data-pager="${d.id}" data-mode="doc">
+        ${dir === 'next'
+          ? `<span class="pager-title">${d.title}</span><span class="pager-label">下一篇 →</span>`
+          : `<span class="pager-label">← 上一篇</span><span class="pager-title">${d.title}</span>`}
+        <span class="pager-ch">原理笔记 · ${d.group || ''}</span>
+      </a>` : (dir === 'prev'
+        ? `<a class="pager-btn prev" href="#/principles"><span class="pager-label">← 返回</span><span class="pager-title">原理笔记</span></a>`
+        : `<a class="pager-btn next" href="#/principles"><span class="pager-title">原理笔记</span><span class="pager-label">返回 →</span></a>`);
     return `<div class="doc-pager">${btn(prev, 'prev')}${btn(next, 'next')}</div>`;
   }
 
@@ -986,9 +1454,10 @@
     if (!currentDocId) return;
     const t = e.target;
     if (t && typeof t.matches === 'function' && t.matches('input, textarea, select')) return;
-    const idx = navOrder.indexOf(currentDocId);
-    if (e.key === 'ArrowLeft' && idx > 0) location.hash = `#/doc/${navOrder[idx - 1]}`;
-    if (e.key === 'ArrowRight' && idx < navOrder.length - 1) location.hash = `#/doc/${navOrder[idx + 1]}`;
+    const order = principleOrder.includes(currentDocId) ? principleOrder : navOrder;
+    const idx = order.indexOf(currentDocId);
+    if (e.key === 'ArrowLeft' && idx > 0) location.hash = `#/doc/${order[idx - 1]}`;
+    if (e.key === 'ArrowRight' && idx >= 0 && idx < order.length - 1) location.hash = `#/doc/${order[idx + 1]}`;
   });
 
   // ---------- 复习卡片 ----------
@@ -1228,7 +1697,6 @@
       const kn = qs.filter(q => iqProgress[q.id] === 'known').length;
       return { id: c.id, name: c.name, total: qs.length, known: kn, pct: qs.length ? Math.round(kn / qs.length * 100) : 0 };
     });
-    const R = 52, CIRC = 2 * Math.PI * R, DASH = CIRC * s.pct / 100;
     const stChips = [['all', '全部'], ['todo', '未掌握'], ['known', '已掌握'], ['review', '待复习']]
       .map(([v, l]) => `<button class="iq-chip sm ${iqFilter.state === v ? 'active' : ''}" data-st="${v}">${l}</button>`).join('');
 
@@ -1239,21 +1707,8 @@
             <h1>${ico('quiz')}面试中心</h1>
             <p>交易系统面试 ${s.total} 问 · ${IQ.categories.length} 个专题。先自己开口答，再展开对照；掌握度记在本地。</p>
           </div>
-          <div class="iq-gauge">
-            <svg viewBox="0 0 84 84" width="84" height="84" aria-hidden="true">
-              <circle cx="42" cy="42" r="35" fill="none" stroke="color-mix(in srgb, var(--accent) 12%, transparent)" stroke-width="7"/>
-              <circle cx="42" cy="42" r="35" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round"
-                stroke-dasharray="${DASH.toFixed(1)} ${CIRC.toFixed(1)}" transform="rotate(-90 42 42)"/>
-            </svg>
-            <div class="iq-gauge-num">${s.pct}<span>%</span></div>
-          </div>
         </div>
-        <div class="iq-stat-grid">
-          <div class="iq-stat"><div class="iq-stat-n">${s.total}</div><div class="iq-stat-l">总题数</div></div>
-          <div class="iq-stat known"><div class="iq-stat-n">${s.known}</div><div class="iq-stat-l">已掌握</div></div>
-          <div class="iq-stat review"><div class="iq-stat-n">${s.review}</div><div class="iq-stat-l">待复习</div></div>
-          <div class="iq-stat todo"><div class="iq-stat-n">${s.todo}</div><div class="iq-stat-l">未开始</div></div>
-        </div>
+        <div class="iq-stat-line"><b>${s.total}</b> 题 <span class="sep">·</span> 已掌握 <b class="known">${s.known}</b> <span class="sep">·</span> 待复习 <b class="review">${s.review}</b> <span class="sep">·</span> 未开始 <b>${s.todo}</b></div>
         <div class="iq-catgrid">
           ${catStats.map(c => `<button class="iq-catstat ${iqFilter.cat === c.id ? 'active' : ''}" data-cat="${c.id}" title="筛选：${c.name}">
             <div class="iq-catstat-top"><span class="iq-dot" style="background:${IQ_COLORS[c.id] || '#57606a'}"></span><span class="iq-catstat-name">${c.name}</span><span class="iq-catstat-n">${c.known}/${c.total}</span></div>
@@ -1297,6 +1752,21 @@
     };
     kw.onkeydown = e => { if (e.key === 'Enter') { clearTimeout(kwTimer); iqFilter.kw = kw.value; renderIQList(); } };
     document.getElementById('iqMockBtn').onclick = () => startMock(10);
+    // 从搜索结果跳转过来：定位并展开对应面试题
+    if (pendingIQJump) {
+      const qid = pendingIQJump; pendingIQJump = null;
+      if (!main.querySelector(`.iq-card[data-qid="${qid}"]`)) {
+        iqFilter.cat = 'all'; iqFilter.state = 'all'; iqFilter.kw = '';
+        renderInterview();
+        return;
+      }
+      const card = main.querySelector(`.iq-card[data-qid="${qid}"]`);
+      if (card) {
+        if (!card.classList.contains('open')) iqExpandCard(card);
+        card.classList.add('iq-jump-hl');
+        setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+      }
+    }
   }
 
   function renderIQList() {
@@ -1507,38 +1977,79 @@
   });
 
   // ---------- 搜索 ----------
+  // 搜索结果里的分类中文名
+  function chapterLabel(chId) {
+    if (chId === 'principles') return '原理笔记';
+    const ch = C.meta.chapters.find(c => c.id === chId);
+    return ch ? `阶段 ${ch.num} · ${ch.title}` : chId;
+  }
+  function mdToText(md) {
+    return String(md || '')
+      .replace(/```[sS]*?```/g, m => m.replace(/```w*/g, ' '))
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/[#>*_`|[]()]/g, ' ')
+      .replace(/\s+/g,' ');
+  }
+  function snippetOf(text, q, kw) {
+    const idx = text.toLowerCase().indexOf(kw);
+    let snip = idx >= 0 ? text.slice(Math.max(0, idx - 60), idx + 100) : text.slice(0, 120);
+    snip = escapeHtml(snip.replace(/\s+/g, ' '));
+    return snip.replace(new RegExp(escapeReg(escapeHtml(q)), 'gi'), m => `<mark>${m}</mark>`);
+  }
   function renderSearch(q) {
     q = q.trim();
     if (!q) { main.innerHTML = '<div class="main-inner"><p>输入关键词开始搜索</p></div>'; return; }
     const kw = q.toLowerCase();
-    const results = [];
+    const docResults = [];
     C.searchIndex.forEach(d => {
       const inTitle = d.title.toLowerCase().includes(kw);
       const idx = d.text.toLowerCase().indexOf(kw);
       if (inTitle || idx >= 0) {
-        let snippet = '';
-        if (idx >= 0) {
-          snippet = d.text.slice(Math.max(0, idx - 60), idx + 100).replace(/\s+/g, ' ');
-        } else {
-          snippet = d.text.slice(0, 120).replace(/\s+/g, ' ');
-        }
-        snippet = snippet.replace(new RegExp(escapeReg(q), 'gi'), m => `<mark>${m}</mark>`);
-        results.push({ ...d, snippet, hit: inTitle ? '标题命中' : '内容命中' });
+        const snippet = idx >= 0 ? d.text.slice(Math.max(0, idx - 60), idx + 100).replace(/\s+/g,' ') : d.text.slice(0, 120).replace(/\s+/g,' ');
+        const safe = escapeHtml(snippet).replace(new RegExp(escapeReg(escapeHtml(q)), 'gi'), m => `<mark>${m}</mark>`);
+        docResults.push({ html: `<div class="search-result" data-go="doc/${d.id}" role="link" tabindex="0">
+        <div class="sr-chapter">${inTitle ? '标题命中' : '内容命中'} · ${escapeHtml(chapterLabel(d.chapter))}</div>
+        <div class="sr-title">${escapeHtml(d.title)}</div>
+        <div class="sr-snippet">…${safe}…</div>
+      </div>` });
       }
     });
+    // 复习卡片
+    const cardResults = C.cards.filter(c => (c.q || '').toLowerCase().includes(kw) || (c.a || '').toLowerCase().includes(kw)).map(c => {
+      const inQ = (c.q || '').toLowerCase().includes(kw);
+      return `<div class="search-result" data-go="cards/${c.docId}" role="link" tabindex="0">
+        <div class="sr-chapter">${inQ ? '问题命中' : '答案命中'} · 复习卡片 · ${escapeHtml(chapterLabel(c.chapter))}</div>
+        <div class="sr-title">${escapeHtml(c.q)}</div>
+        <div class="sr-snippet">…${snippetOf(mdToText(c.a), q, kw)}…</div>
+      </div>`;
+    });
+    // 面试题
+    const iqResults = IQ.questions.filter(x => (x.q || '').toLowerCase().includes(kw) || (x.a || '').toLowerCase().includes(kw) || (x.tags || []).some(t => String(t).toLowerCase().includes(kw))).map(x => {
+      const inQ = (x.q || '').toLowerCase().includes(kw);
+      return `<div class="search-result" data-iq-jump="${x.id}" role="link" tabindex="0">
+        <div class="sr-chapter">${inQ ? '题目命中' : '答案命中'} · 面试中心 · ${escapeHtml(x.catName || '')}</div>
+        <div class="sr-title">${IQ_NO[x.id]}. ${escapeHtml(x.q)}</div>
+        <div class="sr-snippet">…${snippetOf(mdToText(x.a), q, kw)}…</div>
+      </div>`;
+    });
+    const total = docResults.length + cardResults.length + iqResults.length;
+    const section = (label, arr) => arr.length ? `<div class="search-group-label">${label}<span>${arr.length}</span></div>${arr.join('')}` : '';
     main.innerHTML = `<div class="main-inner">
-      <h1 style="font-size:22px;margin-bottom:4px">搜索“${q}”</h1>
-      <p style="color:var(--text-dim);margin-bottom:18px">找到 ${results.length} 篇相关文档</p>
-      ${results.map(r => `<div class="search-result" data-go="doc/${r.id}">
-        <div class="sr-chapter">${r.hit} · ${r.chapter}</div>
-        <div class="sr-title">${r.title}</div>
-        <div class="sr-snippet">…${r.snippet}…</div>
-      </div>`).join('') || '<p>没有找到相关内容 🤷</p>'}
+      <h1 style="font-size:22px;margin-bottom:4px">搜索“${escapeHtml(q)}”</h1>
+      <p style="color:var(--text-dim);margin-bottom:18px">共找到 ${total} 条结果：文档 ${docResults.length} 篇 · 复习卡片 ${cardResults.length} 张 · 面试题 ${iqResults.length} 道</p>
+      ${section('文档', docResults.map(r => r.html))}
+      ${section('复习卡片', cardResults)}
+      ${section('面试题', iqResults)}
+      ${total ? '' : '<p>没有找到相关内容 🤷</p>'}
     </div>`;
     main.querySelectorAll('[data-go]').forEach(el => {
       el.onclick = () => { location.hash = '#/' + el.dataset.go; };
     });
+    main.querySelectorAll('[data-iq-jump]').forEach(el => {
+      el.onclick = () => { pendingIQJump = el.dataset.iqJump; if (location.hash === '#/interview') route(); else location.hash = '#/interview'; };
+    });
   }
+  let pendingIQJump = null;
 
   function escapeReg(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
@@ -1560,9 +2071,101 @@
     }
   });
 
-  // ---------- 重置 ----------
-  document.getElementById('resetBtn').onclick = () => {
-    if (confirm('确定清空所有阅读进度、卡片掌握、面试题标记与学习路径记录吗？')) {
+
+  // ---------- 学习进度总览 / 导出 / 导入 ----------
+  const LS_KEYS = { docs: LS_DOC, cards: LS_CARD, path: LS_PATH, iq: LS_IQ };
+  function overallProgress() {
+    const docIds = C.docs.map(d => d.id);
+    const docsRead = docIds.filter(id => docProgress[id]).length;
+    const cardsKnown = C.cards.filter(c => cardProgress[c.id] === 'known').length;
+    const pathDone = LP.steps.filter(st => pathProgress[st.id] === 'done').length;
+    const iqKnown = IQ.questions.filter(q => iqProgress[q.id] === 'known').length;
+    const parts = [
+      { key: 'path', name: '学习路径', done: pathDone, total: LP.steps.length, unit: '步', weight: 0.5 },
+      { key: 'docs', name: '文档阅读', done: docsRead, total: docIds.length, unit: '篇', weight: 0.2 },
+      { key: 'cards', name: '复习卡片', done: cardsKnown, total: C.cards.length, unit: '张', weight: 0.15 },
+      { key: 'iq', name: '面试题', done: iqKnown, total: IQ.questions.length, unit: '道', weight: 0.15 },
+    ].map(p => ({ ...p, pct: p.total ? Math.round(p.done / p.total * 100) : 0 }));
+    const pct = Math.round(parts.reduce((a, p) => a + p.weight * (p.total ? p.done / p.total : 0), 0) * 100);
+    return { parts, pct };
+  }
+  function updateTopbarProgress() {
+    const pctEl = document.getElementById('topbarPct'), barEl = document.getElementById('topbarBar');
+    const { pct } = overallProgress();
+    if (pctEl) pctEl.textContent = pct + '%';
+    const prog = document.querySelector('.topbar-progress');
+    if (prog && pctEl) {
+    }
+    if (barEl) barEl.style.width = pct + '%';
+  }
+  function renderProgress() {
+    const { parts, pct } = overallProgress();
+    main.innerHTML = `<div class="main-inner progress-page">
+      <div class="path-header">
+        <div class="path-header-left">
+          <h1>${ico('check')}学习进度总览</h1>
+          <p>整体进度 = 学习路径 50% + 文档阅读 20% + 复习卡片 15% + 面试题 15%。进度保存在当前浏览器中，可以导出为文件备份，或在其它设备导入。</p>
+        </div>
+        <div class="pg-overall"><b>${pct}</b><span>%</span><small>整体进度</small></div>
+      </div>
+      <div class="pg-grid">
+        ${parts.map(p => `<div class="pg-card">
+          <div class="pg-card-top"><span>${p.name}</span><b>${p.pct}%</b></div>
+          <div class="progress-bar"><div style="width:${p.pct}%"></div></div>
+          <div class="pg-card-sub">${p.done} / ${p.total} ${p.unit}</div>
+        </div>`).join('')}
+      </div>
+      <div class="pg-actions">
+        <button class="btn primary" id="pgExport">导出进度文件</button>
+        <button class="btn" id="pgImport">导入进度文件</button>
+        <button class="btn" id="pgReset">重置全部进度</button>
+        <input type="file" id="pgFile" accept="application/json,.json" hidden>
+      </div>
+      <p class="pg-tip">导入会覆盖当前浏览器里的进度，导入前建议先导出一份备份。</p>
+    </div>`;
+    document.getElementById('pgExport').onclick = exportProgress;
+    document.getElementById('pgImport').onclick = () => document.getElementById('pgFile').click();
+    document.getElementById('pgFile').onchange = e => { const f = e.target.files && e.target.files[0]; if (f) importProgress(f); e.target.value = ''; };
+    document.getElementById('pgReset').onclick = resetAllProgress;
+  }
+  function exportProgress() {
+    const data = {
+      app: 'blockchain-review-site', version: 1, exportedAt: new Date().toISOString(),
+      docs: docProgress, cards: cardProgress, path: pathProgress, interview: iqProgress, pathStrict,
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `共识笔记-学习进度-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast('进度文件已导出');
+  }
+  function importProgress(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result));
+        if (!data || typeof data !== 'object' || !['docs', 'cards', 'path', 'interview'].some(k => data[k] && typeof data[k] === 'object')) {
+          throw new Error('格式不正确');
+        }
+        if (!confirm('导入会覆盖当前的阅读进度、卡片、学习路径和面试题记录，确定继续吗？')) return;
+        docProgress = data.docs && typeof data.docs === 'object' ? data.docs : {};
+        cardProgress = data.cards && typeof data.cards === 'object' ? data.cards : {};
+        pathProgress = data.path && typeof data.path === 'object' ? data.path : {};
+        iqProgress = data.interview && typeof data.interview === 'object' ? data.interview : {};
+        if (typeof data.pathStrict === 'boolean') pathStrict = data.pathStrict;
+        saveDoc(); saveCard(); savePath(); saveIQ();
+        toast('进度已导入 ✅');
+        route(); updateTopbarProgress();
+      } catch (e) {
+        alert('导入失败：文件不是有效的进度文件。');
+      }
+    };
+    reader.readAsText(file);
+  }
+  function resetAllProgress() {
+    if (confirm('确定清空所有阅读进度、卡片掌握、面试题标记与学习路径记录吗？此操作无法撤销，建议先导出备份。')) {
       localStorage.removeItem(LS_DOC);
       localStorage.removeItem(LS_CARD);
       localStorage.removeItem(LS_PATH);
@@ -1570,8 +2173,12 @@
       docProgress = {}; cardProgress = {}; pathProgress = {}; iqProgress = {};
       toast('进度已重置');
       route();
+      updateTopbarProgress();
     }
-  };
+  }
+
+  // ---------- 重置 ----------
+  document.getElementById('resetBtn').onclick = resetAllProgress;
 
   document.getElementById('buildDate').textContent = '更新于 ' + C.meta.builtAt;
 
@@ -1592,6 +2199,39 @@
   };
   applyNavCollapsed();
 
+
+  // ---------- 键盘可达 ----------
+  // 可点击的 div / span 补上 role、tabindex，并支持 Enter / 空格触发点击
+  const CLICKABLE_SEL = '.nav-chapter-head, .nav-group[data-group], .nav-doc, .doc-chip, .chapter-card, .qa-q, .iq-q, .mode-seg span, .pr-doc, .path-cta, .search-result, .pager-btn, .brand, [data-go], [data-goto]';
+  function enhanceA11y(root) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll(CLICKABLE_SEL).forEach(el => {
+      if (el.matches('button, a, input, select, textarea')) return;
+      if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
+      if (!el.hasAttribute('role')) el.setAttribute('role', el.matches('.qa-q, .iq-q, .nav-chapter-head[data-toggle], [data-toggle-course], .nav-group[data-group]') ? 'button' : 'link');
+    });
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const el = e.target;
+    if (!el || !el.matches || el.matches('button, a, input, select, textarea')) return;
+    if (el.getAttribute('tabindex') === '0' && el.hasAttribute('role')) {
+      e.preventDefault();
+      el.click();
+    }
+  });
+  const progressBtn = document.getElementById('progressBtn');
+  if (progressBtn) progressBtn.onclick = () => { location.hash = '#/progress'; };
+  const topbarProgress = document.querySelector('.topbar-progress');
+  if (topbarProgress) {
+    topbarProgress.style.cursor = 'pointer';
+    topbarProgress.setAttribute('role', 'link');
+    topbarProgress.setAttribute('tabindex', '0');
+    topbarProgress.onclick = () => { location.hash = '#/progress'; };
+  }
+
   window.addEventListener('hashchange', route);
   route();
+  updateTopbarProgress();
+  enhanceA11y(document.body);
 })();

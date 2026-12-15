@@ -197,9 +197,15 @@ const principleGroups = [
   { id: 'consensus', name: '共识与分布式', docs: [
     { id: 'p2', title: '分布式事务与最终一致性', src: '/Users/cnmz/Documents/Docs/Web3/分布式事务与最终一致性.md' },
   ]},
-  { id: 'crypto', name: '密码学', docs: [] },
-  { id: 'network', name: '网络与存储', docs: [] },
-  { id: 'trading', name: '交易系统原理', docs: [] },
+  { id: 'crypto', name: '密码学', docs: [
+    { id: 'p3', title: '区块链密码学速览：哈希、公私钥与签名', src: 'sources/principles/crypto.md' },
+  ] },
+  { id: 'network', name: '网络与存储', docs: [
+    { id: 'p4', title: '区块链的网络与存储：节点、P2P、状态与数据存放位置', src: 'sources/principles/network-storage.md' },
+  ] },
+  { id: 'trading', name: '交易系统原理', docs: [
+    { id: 'p5', title: '交易系统原理速览：订单、订单簿、撮合与账本', src: 'sources/principles/trading.md' },
+  ] },
 ];
 
 // ---------- 工具函数 ----------
@@ -413,8 +419,11 @@ for (const ch of chapters) {
           '> 待填',
         ].join('\n');
       } else if (d.lang === 'md') {
-        if (d.src) {
+        if (d.src && fs.existsSync(d.src)) {
           content = stripFrontmatter(fs.readFileSync(d.src, 'utf8'));
+        } else if (d.src && oldDocs[d.title]) {
+          content = oldDocs[d.title];
+          console.log(`[reuse] 源文件缺失，沿用上次构建内容：${d.title}`);
         } else if (fs.existsSync(path.join(ANS, d.file))) {
           content = read(d.file);
         } else if (oldDocs[d.title]) {
@@ -465,13 +474,79 @@ for (const ch of chapters) {
 // ---------- 原理笔记文档（独立章节 id=principles，不进课程 chapters / navOrder / 进度） ----------
 for (const g of principleGroups) {
   for (const d of g.docs) {
-    const content = stripFrontmatter(fs.readFileSync(d.src, 'utf8'));
+    let content;
+    if (fs.existsSync(d.src)) {
+      content = stripFrontmatter(fs.readFileSync(d.src, 'utf8'));
+    } else if (!d.src.startsWith('/') && fs.existsSync(path.join(__dirname, d.src))) {
+      content = stripFrontmatter(fs.readFileSync(path.join(__dirname, d.src), 'utf8'));
+    } else if (oldDocs[d.title]) {
+      content = oldDocs[d.title];
+      console.log(`[reuse] 原理笔记源文件缺失，沿用上次构建内容：${d.title}`);
+    } else {
+      throw new Error(`原理笔记源文件找不到：${d.src}`);
+    }
     docIndex.push({
       id: d.id, chapter: 'principles', group: g.name, title: d.title,
       isTeacher: false, lang: 'md', qa: false, content,
     });
     console.log(`  [原理] ${g.name} → ${d.title}`);
   }
+}
+
+// ---------- 新增学习内容（阶段 0 基础 / 阶段测验 / DApp 实战 / 安全实战 / 毕业方向 / 项目拆解模板） ----------
+// 源文件放在仓库内 sources/basics/，固定使用 b 开头的文档 id，不影响原有 d1..d69 的编号与本地进度。
+const basicsChapter = {
+  id: 'basics', num: '00', title: '区块链基础', weeks: 1,
+  summary: '零基础起点：区块链是什么 → 哈希与 Merkle 树 → 公私钥与签名 → 钱包与交易 → UTXO 与账户模型 → 共识与 51% 攻击 → Gas 与区块浏览器 → 测试网与 MetaMask 实操。',
+  groups: [
+    { name: '阶段 0 · 入门课程', docs: [
+      { id: 'b1', title: '区块链是什么：从一本公开账本说起', src: 'sources/basics/01-what-is-blockchain.md' },
+      { id: 'b2', title: '哈希与 Merkle 树：区块链的“指纹”', src: 'sources/basics/02-hash-merkle.md' },
+      { id: 'b3', title: '公私钥、数字签名、地址与助记词', src: 'sources/basics/03-keys-signatures-address.md' },
+      { id: 'b4', title: '钱包与交易：一笔转账里到底有什么', src: 'sources/basics/04-wallet-transaction.md' },
+      { id: 'b5', title: '比特币 UTXO 与以太坊账户模型', src: 'sources/basics/05-utxo-account.md' },
+      { id: 'b6', title: '共识机制：PoW、PoS 与 51% 攻击', src: 'sources/basics/06-consensus-51.md' },
+      { id: 'b7', title: 'Gas、nonce 与区块浏览器', src: 'sources/basics/07-gas-nonce-explorer.md' },
+      { id: 'b8', title: '测试网与 MetaMask 实操：发出你的第一笔链上交易', src: 'sources/basics/08-testnet-metamask.md' },
+    ]},
+    { name: '阶段测验与小作业', docs: [
+      { id: 'b9', title: '阶段 0 小测验：区块链基础', src: 'sources/basics/q0-quiz.md' },
+    ]},
+  ],
+};
+// 其它新增文档：挂到对应课程阶段下（group 为侧栏分组名）
+const extraDocs = [
+  { id: 'b10', chapter: 'backend', group: '实战：DApp 全链路', title: 'DApp 全链路实战：合约 + 钱包 + 前端页面', src: 'sources/basics/dapp-fullstack.md' },
+  { id: 'b11', chapter: 'defi', group: '安全实战', title: '安全实战：Ethernaut 闯关与常见漏洞清单', src: 'sources/basics/security-practice.md' },
+  { id: 'b12', chapter: 'project', group: '毕业后方向', title: '毕业后方向：从课程走向区块链工程师', src: 'sources/basics/career-directions.md' },
+  { id: 'b13', chapter: 'go', group: '阶段测验与小作业', title: '阶段 1 小测验与小作业：Golang 后端基础', src: 'sources/basics/q1-quiz.md' },
+  { id: 'b14', chapter: 'solidity', group: '阶段测验与小作业', title: '阶段 2 小测验与小作业：Solidity 智能合约基础', src: 'sources/basics/q2-quiz.md' },
+  { id: 'b15', chapter: 'backend', group: '阶段测验与小作业', title: '阶段 3 小测验与小作业：后端实战 Go-Ethereum', src: 'sources/basics/q3-quiz.md' },
+  { id: 'b16', chapter: 'defi', group: '阶段测验与小作业', title: '阶段 4 小测验与小作业：合约实战 Stake / Uniswap / ERC', src: 'sources/basics/q4-quiz.md' },
+  { id: 'b17', chapter: 'project', group: '阶段测验与小作业', title: '阶段 5 小测验与小作业：项目拆解与实战', src: 'sources/basics/q5-quiz.md' },
+  // 项目拆解模板（原本写在 build.js 里但未加入站点）
+  { id: 'b18', chapter: 'project', group: '拆解方法', title: '项目拆解模板（三大项目通用）', src: 'sources/basics/project-template.md' },
+];
+function readRepoSource(src, title) {
+  const f = path.join(__dirname, src);
+  if (fs.existsSync(f)) return stripFrontmatter(fs.readFileSync(f, 'utf8'));
+  if (oldDocs[title]) return oldDocs[title];
+  throw new Error(`新增内容源文件找不到：${src}`);
+}
+const basicsMeta = {
+  id: basicsChapter.id, num: basicsChapter.num, title: basicsChapter.title, weeks: basicsChapter.weeks, summary: basicsChapter.summary,
+  groups: basicsChapter.groups.map(g => ({ name: g.name, docIds: g.docs.map(d => d.id) })),
+  teacherDocId: null,
+};
+for (const g of basicsChapter.groups) {
+  for (const d of g.docs) {
+    docIndex.push({ id: d.id, chapter: 'basics', group: g.name, title: d.title, isTeacher: false, lang: 'md', qa: false, content: readRepoSource(d.src, d.title) });
+  }
+}
+const extraGroupsByChapter = {};
+for (const d of extraDocs) {
+  docIndex.push({ id: d.id, chapter: d.chapter, group: d.group, title: d.title, isTeacher: false, lang: 'md', qa: false, content: readRepoSource(d.src, d.title) });
+  (extraGroupsByChapter[d.chapter] ||= []).push(d);
 }
 
 // ---------- 面试题库 ----------
@@ -709,11 +784,20 @@ const searchIndex = docIndex.map(d => ({
 const meta = {
   title: '区块链开发工程师 · 系统课程复习中心',
   builtAt: new Date().toISOString().slice(0, 10),
-  chapters: chapters.map(c => ({
-    id: c.id, num: c.num, title: c.title, weeks: c.weeks, summary: c.summary,
-    groups: c.groups.map(g => ({ name: g.name, docIds: g.docs.map(d => d._id) })),
-    teacherDocId: `t-${c.id}`,
-  })),
+  chapters: [basicsMeta, ...chapters.map(c => {
+    const groups = c.groups.map(g => ({ name: g.name, docIds: g.docs.map(d => d._id) }));
+    // 新增文档按 group 归并到对应阶段末尾
+    for (const d of (extraGroupsByChapter[c.id] || [])) {
+      let g = groups.find(x => x.name === d.group);
+      if (!g) { g = { name: d.group, docIds: [] }; groups.push(g); }
+      g.docIds.push(d.id);
+    }
+    return {
+      id: c.id, num: c.num, title: c.title, weeks: c.weeks, summary: c.summary,
+      groups,
+      teacherDocId: `t-${c.id}`,
+    };
+  })],
   cardCount: allCards.length,
   principles: principleGroups.map(g => ({
     id: g.id, name: g.name, docIds: g.docs.map(d => d.id),
@@ -760,7 +844,52 @@ function extractPrincipleDetails() {
   }
   return map;
 }
-const principleDetail = extractPrincipleDetails();
+let principleDetail = extractPrincipleDetails();
+// 原理笔记源文件都不在本机、抽不到任何讲解时，沿用已提交的 principle-detail.js，避免被清空
+if (!Object.keys(principleDetail).length && fs.existsSync(DETAIL_OUT)) {
+  try {
+    const prev = JSON.parse(fs.readFileSync(DETAIL_OUT, 'utf8').replace(/^window\.__PRINCIPLE_DETAIL__ = /, '').replace(/;\s*$/, ''));
+    if (Object.keys(prev).length) { principleDetail = prev; console.warn('[warn] 原理笔记源文件缺失，原理讲解沿用现有 js/principle-detail.js'); }
+  } catch (e) { /* ignore */ }
+}
 fs.writeFileSync(DETAIL_OUT, 'window.__PRINCIPLE_DETAIL__ = ' + JSON.stringify(principleDetail) + ';');
 console.log(`✔ 生成 ${DETAIL_OUT} · ${Object.keys(principleDetail).length} 题原理讲解`);
 console.log(`  文档 ${docIndex.length} 篇 · 复习卡片 ${allCards.length} 张 · 内容 ${(fs.statSync(OUT).size / 1024).toFixed(0)} KB`);
+
+// ---------- 学习路径引用检查 ----------
+// js/path.js 中每一步的 docs / cards 引用必须能找到对应文档（支持文档 id，或旧写法 "章节id/文档标题"）。
+// 找不到时打印错误并以非 0 退出，避免路径上出现点不开的资料。
+(() => {
+  const pathFile = path.join(__dirname, 'js', 'path.js');
+  if (!fs.existsSync(pathFile)) return;
+  const sandbox = { window: {} };
+  try {
+    new Function('window', fs.readFileSync(pathFile, 'utf8'))(sandbox.window);
+  } catch (e) {
+    console.error(`✖ 学习路径 js/path.js 解析失败：${e.message}`);
+    process.exitCode = 1;
+    return;
+  }
+  const steps = (sandbox.window.__LEARN_PATH__ || {}).steps || [];
+  const ids = new Set(docIndex.map(d => d.id));
+  const byChTitle = new Set(docIndex.map(d => `${d.chapter}/${d.title}`));
+  const cardDocIds = new Set(allCards.map(c => c.docId));
+  const errors = [];
+  const seen = new Set();
+  steps.forEach((st, i) => {
+    if (seen.has(st.id)) errors.push(`步骤 id 重复：${st.id}`);
+    seen.add(st.id);
+    for (const r of (st.docs || [])) {
+      if (!ids.has(r) && !byChTitle.has(r)) errors.push(`第 ${i + 1} 步（${st.id} ${st.t}）引用的文档不存在：${r}`);
+    }
+    if (st.cards && !ids.has(st.cards) && !byChTitle.has(st.cards)) errors.push(`第 ${i + 1} 步（${st.id}）引用的卡片文档不存在：${st.cards}`);
+    if (st.cards && ids.has(st.cards) && !cardDocIds.has(st.cards)) errors.push(`第 ${i + 1} 步（${st.id}）引用的文档没有卡片：${st.cards}`);
+    if (!(st.docs || []).length && !st.cards && !st.link && !st.motion) console.warn(`[warn] 第 ${i + 1} 步（${st.id} ${st.t}）没有关联任何资料`);
+  });
+  if (errors.length) {
+    errors.forEach(e => console.error('✖ ' + e));
+    process.exitCode = 1;
+  } else {
+    console.log(`✔ 学习路径引用检查通过 · ${steps.length} 步`);
+  }
+})();
