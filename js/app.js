@@ -1584,6 +1584,7 @@
   const IQ_COLORS = {
     order: '#0969da', match: '#8250df', perp: '#cf222e', funding: '#bf8700',
     account: '#1a7f37', idem: '#953800', consistency: '#6e7781', ops: '#1b7c83',
+    chain: '#0550ae', 'chain-eng': '#0a7ea4', go: '#00add8', dist: '#9a6700', behavior: '#bf3989',
   };
   const IQ_LV = ['', '基础', '进阶', '深水'];
   // 新题库无难度标注（level=0），此时不渲染徽章
