@@ -1,5 +1,7 @@
 /* 共识笔记 · 区块链开发学习中心 · 前端逻辑 */
 (function () {
+  // 文案翻译：英文模式查字典，中文或未命中返回原文。数据由 i18n 按语言预加载为同名全局。
+  const T = (window.I18N && window.I18N.t) || function (s) { return s; };
   const C = window.__CONTENT__;
   const LP = window.__LEARN_PATH__ || { steps: [] };
   const docsById = {};
@@ -7,11 +9,9 @@
   const docsByChTitle = {};
   C.docs.forEach(d => { docsByChTitle[d.chapter + '/' + d.title] = d; });
 
-  // 阅读顺序 = 侧栏导航顺序：每章任务书打头，再按分组依次排列（供翻页/键盘 ←→ 使用）
+  // 阅读顺序 = 侧栏导航顺序：按各阶段分组依次排列（供翻页/键盘 ←→ 使用）
   const navOrder = [];
   C.meta.chapters.forEach(ch => {
-    const t = docsById[ch.teacherDocId];
-    if (t) navOrder.push(t.id);
     ch.groups.forEach(g => g.docIds.forEach(id => { if (docsById[id]) navOrder.push(id); }));
   });
   // 原理笔记文档的阅读顺序（用于原理笔记的上一篇 / 下一篇）
@@ -103,21 +103,21 @@
   // ---------- 原理动画：入门第一站，独立于实战项目 ----------
   const MOTION = {
     name: 'CHAIN MOTION',
-    tagline: '区块链原理动画学堂',
-    kind: '可视化学习',
+    tagline: T('区块链原理动画学堂'),
+    kind: T('可视化学习'),
     icon: 'motion',
-    stageLabel: '入门第一站 · 贯穿全部阶段',
-    desc: '把抽象原理变成能动手的 3D 动画。33 关从哈希雪崩、Merkle 汇聚到共识收敛、51% 攻击逐帧演示，配原理精讲、章节测验与 Boss 战，最后一站从零上手永续合约与撮合引擎。',
+    stageLabel: T('入门第一站 · 贯穿全部阶段'),
+    desc: T('把抽象原理变成能动手的 3D 动画。33 关从哈希雪崩、Merkle 汇聚到共识收敛、51% 攻击逐帧演示，配原理精讲、章节测验与 Boss 战，最后一站从零上手永续合约与撮合引擎。'),
     features: [
-      '33 关 Three.js 交互动画：粒子、流线、自动运镜对应真实原理，可拖拽旋转与点击触发',
-      '原理精讲 + 测验 + 章节 Boss：文字讲义、引线标注即时对照动画，进度本地保存',
-      '永续合约实战：12 步从接口定义到清算风控，真实 Solidity 片段',
-      '撮合引擎实战：12 步从订单簿到结算与高级交付，教学模拟不接真实资金',
+      T('33 关 Three.js 交互动画：粒子、流线、自动运镜对应真实原理，可拖拽旋转与点击触发'),
+      T('原理精讲 + 测验 + 章节 Boss：文字讲义、引线标注即时对照动画，进度本地保存'),
+      T('永续合约实战：12 步从接口定义到清算风控，真实 Solidity 片段'),
+      T('撮合引擎实战：12 步从订单簿到结算与高级交付，教学模拟不接真实资金'),
     ],
-    tags: ['Three.js', '原理动画', 'DeFi 实战', '教学模拟', '无构建静态站'],
+    tags: ['Three.js', T('原理动画'), T('DeFi 实战'), T('教学模拟'), T('无构建静态站')],
     url: 'https://ustbmz.github.io/chainMotion/',
-    cta: '打开动画学堂',
-    linkLabel: 'GitHub 仓库',
+    cta: T('打开动画学堂'),
+    linkLabel: T('GitHub 仓库'),
     repoUrl: 'https://github.com/ustbmz/chainMotion',
   };
 
@@ -125,42 +125,42 @@
   const PROJECTS = [
     {
       name: 'cex-go',
-      tagline: '教学用加密货币交易所',
-      kind: '动手实验',
+      tagline: T('教学用加密货币交易所'),
+      kind: T('动手实验'),
       icon: 'exchange',
       stage: 'proj',
-      stageLabel: '搭配阶段 03 · 后端实战',
-      desc: '一个能真正下单的交易所：订单簿按价格优先、时间优先撮合，余额用 decimal 字符串记账而不是 float64。页面可以看完盘口下限价单、看资产，也可以开永续仓和平仓。',
+      stageLabel: T('搭配阶段 03 · 后端实战'),
+      desc: T('一个能真正下单的交易所：订单簿按价格优先、时间优先撮合，余额用 decimal 字符串记账而不是 float64。页面可以看完盘口下限价单、看资产，也可以开永续仓和平仓。'),
       features: [
-        '订单簿 + 撮合引擎：每个交易对一个协程，WAL 落盘，现货账本 decimal 记账',
-        '现货 / 永续：限价下单、撤单、资产查询，模拟账户与现货 USDT 分开',
-        'React 盘口：/trade 看盘下单、/orders 委托、/assets 充值、/futures 永续',
-        '测试网配套：ClaimableUSDT 教学币 + LayerZero 跨链 ytUSDT',
+        T('订单簿 + 撮合引擎：每个交易对一个协程，WAL 落盘，现货账本 decimal 记账'),
+        T('现货 / 永续：限价下单、撤单、资产查询，模拟账户与现货 USDT 分开'),
+        T('React 盘口：/trade 看盘下单、/orders 委托、/assets 充值、/futures 永续'),
+        T('测试网配套：ClaimableUSDT 教学币 + LayerZero 跨链 ytUSDT'),
       ],
-      tags: ['Go', '撮合引擎', 'decimal / WAL', 'React', 'Solidity', 'Supabase JWT'],
+      tags: ['Go', T('撮合引擎'), 'decimal / WAL', 'React', 'Solidity', 'Supabase JWT'],
       url: 'https://github.com/ustbmz/cex-go',
-      cta: '打开仓库',
-      linkLabel: '项目笔记',
+      cta: T('打开仓库'),
+      linkLabel: T('项目笔记'),
       repoUrl: 'https://github.com/ustbmz/cex-go/blob/main/%E9%A1%B9%E7%9B%AE%E7%AC%94%E8%AE%B0.md',
     },
     {
-      name: 'ERC / EIP 标准速查',
-      tagline: '按真实业务场景组织的标准学习站',
-      kind: '速查手册',
+      name: T('ERC / EIP 标准速查'),
+      tagline: T('按真实业务场景组织的标准学习站'),
+      kind: T('速查手册'),
       icon: 'standard',
       stage: 'proj',
-      stageLabel: '搭配阶段 04 · 合约实战',
-      desc: '不是按编号背标准，而是先看它在哪个协议里被用、为什么非它不可。14 个常用 ERC/EIP 标准按 DEX / 借贷 / NFT / 钱包 / AI+Web3 五类场景组织，打开就能查。',
+      stageLabel: T('搭配阶段 04 · 合约实战'),
+      desc: T('不是按编号背标准，而是先看它在哪个协议里被用、为什么非它不可。14 个常用 ERC/EIP 标准按 DEX / 借贷 / NFT / 钱包 / AI+Web3 五类场景组织，打开就能查。'),
       features: [
-        '14 个标准 × 5 类场景：Uniswap / Aave / OpenSea / MetaMask / Agent 支付',
-        '每个标准含核心接口表、可复制示例、常见踩坑与折叠面试问答',
-        '速查表按场景筛选 + 关键词搜索，附按依赖关系排的学习路径',
-        '15 道自测题即时判分，「已掌握」进度保存在本地',
+        T('14 个标准 × 5 类场景：Uniswap / Aave / OpenSea / MetaMask / Agent 支付'),
+        T('每个标准含核心接口表、可复制示例、常见踩坑与折叠面试问答'),
+        T('速查表按场景筛选 + 关键词搜索，附按依赖关系排的学习路径'),
+        T('15 道自测题即时判分，「已掌握」进度保存在本地'),
       ],
-      tags: ['ERC-20', 'EIP-712', 'ERC-4337', 'ERC-4626', '无构建静态站'],
+      tags: ['ERC-20', 'EIP-712', 'ERC-4337', 'ERC-4626', T('无构建静态站')],
       url: 'https://ustbmz.github.io/ERC/',
-      cta: '打开速查站',
-      linkLabel: 'GitHub 仓库',
+      cta: T('打开速查站'),
+      linkLabel: T('GitHub 仓库'),
       repoUrl: 'https://github.com/ustbmz/ERC',
     },
   ];
@@ -310,7 +310,7 @@
         const s = document.createElement('script');
         s.src = 'vendor/mermaid.min.js';
         s.onload = res;
-        s.onerror = () => { mermaidLoading = null; rej(new Error('mermaid.js 加载失败')); };
+        s.onerror = () => { mermaidLoading = null; rej(new Error(T('mermaid.js 加载失败'))); };
         document.head.appendChild(s);
       });
     }
@@ -330,7 +330,7 @@
         if (!initMermaid()) return;
         pending.forEach(n => n.setAttribute('data-done', '1')); // 先标记，防止观察器重复触发
         mermaid.run({ nodes: pending })
-          .catch(err => console.warn('mermaid 渲染失败：', err));
+          .catch(err => console.warn(T('mermaid 渲染失败：'), err));
       }).catch(err => console.warn(err.message));
     }, 0);
   }
@@ -358,7 +358,7 @@
     document.documentElement.setAttribute('data-theme', t);
     const btn = document.getElementById('themeToggle');
     if (btn) {
-      const label = t === 'dark' ? '切换到浅色主题' : '切换到深色科技主题';
+      const label = t === 'dark' ? '切换到浅色主题' : T('切换到深色科技主题');
       btn.title = label; btn.setAttribute('aria-label', label);
     }
   }
@@ -587,16 +587,21 @@
     enhanceA11y(nav);
     classifyDocImages(main);
     showChainConfirm();
+    // 英文模式：翻译模板输出里残留的静态中文文本节点（正文 .md-body 保留中文）
+    if (window.I18N && window.I18N.localizeDOM) {
+      window.I18N.localizeDOM(nav);
+      window.I18N.localizeDOM(main);
+    }
   }
 
   // ---------- 侧栏 ----------
   // 课程章节在侧栏的短名（仅显示用，完整标题仍在 title 和正文里）
   const CH_SHORT = {
-    'go': 'Golang 基础',
-    'solidity': 'Solidity 合约',
-    'backend': '后端实战',
-    'defi': '合约实战',
-    'project': '项目拆解',
+    'go': T('Golang 基础'),
+    'solidity': T('Solidity 合约'),
+    'backend': T('后端实战'),
+    'defi': T('合约实战'),
+    'project': T('项目拆解'),
   };
   function renderNav() {
     let html = `    <div class="nav-chapter path-entry">
@@ -638,8 +643,7 @@
     </div>
     <div class="course-sub ${courseOpen ? '' : 'closed'}">`;
     C.meta.chapters.forEach(ch => {
-      // 任务书（teacherDocId）也算本章文档，否则阅读任务书时本章不会自动展开、高亮项被藏起来
-      const docIds = ch.groups.reduce((a, g) => a.concat(g.docIds), []).concat(ch.teacherDocId ? [ch.teacherDocId] : []);
+      const docIds = ch.groups.reduce((a, g) => a.concat(g.docIds), []);
       // 默认折叠：只自动展开当前正在阅读的章节
       // 导航进入某章的优先级高于「手动收起」的记忆——从路径/首页跳到文档时必须展开，否则高亮项藏在折叠区里
       const containsCurrent = !!currentDocId && docIds.includes(currentDocId);
@@ -651,15 +655,6 @@
           <span class="num">${ch.num}</span>
           <span>${CH_SHORT[ch.id] || ch.title}</span>
         </div>`;
-      const tDoc = docsById[ch.teacherDocId];
-      if (tDoc) {
-        const active = currentDocId === tDoc.id ? 'active' : '';
-        const doneCls = docProgress[tDoc.id] ? 'done' : '';
-        html += `<div class="nav-doc teacher-entry ${active} ${doneCls}" data-go="doc/${tDoc.id}">
-          <span class="dot"></span>
-          <span style="overflow:hidden;text-overflow:ellipsis">${ico('book')} 任务书（老师要求）</span>
-        </div>`;
-      }
       ch.groups.forEach((g, gi) => {
         // 分组默认收起；只自动展开当前文档所在的分组。
         // 切换到新文档时，清掉该分组「手动收起」的记忆，保证高亮项可见；停留在同一篇时尊重手动收起。
@@ -679,7 +674,7 @@
           if (!d) return;
           const active = currentDocId === id ? 'active' : '';
           const doneCls = docProgress[id] ? 'done' : '';
-          html += `<div class="nav-doc ${active} ${doneCls} ${d.isTeacher ? 'is-teacher' : ''} ${gOpen ? '' : 'g-hidden'}" data-go="doc/${id}" data-in-group="${gKey}">
+          html += `<div class="nav-doc ${active} ${doneCls} ${gOpen ? '' : 'g-hidden'}" data-go="doc/${id}" data-in-group="${gKey}">
             <span class="dot"></span>
             <span style="overflow:hidden;text-overflow:ellipsis">${d.title}</span>
             ${d.qa ? '<span class="qa-badge">卡</span>' : ''}
@@ -794,7 +789,7 @@
   function stepResources(st) {
     const out = [];
     if (!st) return out;
-    if (st.motion) out.push({ kind: 'motion', hash: '#/motion', title: '原理动画 · 动画学堂' });
+    if (st.motion) out.push({ kind: 'motion', hash: '#/motion', title: T('原理动画 · 动画学堂') });
     (st.docs || []).forEach(r => { const d = resolveRef(r); if (d) out.push({ kind: 'doc', id: d.id, hash: d.hash, title: d.title }); });
     if (st.cards) { const d = resolveRef(st.cards); if (d) out.push({ kind: 'cards', id: d.id, hash: '#/cards/' + d.id, title: d.title }); }
     if (st.link) out.push({ kind: 'link', url: st.link.url, title: st.link.name });
@@ -822,7 +817,7 @@
   function pickStep(list) {
     return list.find(x => pathProgress[x.st.id] === 'doing') || list.find(x => pathProgress[x.st.id] !== 'done') || list[0] || null;
   }
-  function stepLabel(i) { return '第 ' + (i + 1) + ' 步'; }
+  function stepLabel(i) { return T('第 ') + (i + 1) + T(' 步'); }
   // 资料页顶部：属于路径第 N 步
   function pathTopBanner(docId) {
     const hit = pickStep(stepsForCurrent(docId));
@@ -941,7 +936,7 @@
     const stageDefs = (LP.stages && LP.stages.length)
       ? LP.stages
       : C.meta.chapters.map((c, i) => ({ stage: i + 1, chapter: c.id }));
-    const STAGE_CN = ['零', '一', '二', '三', '四', '五', '六', '七'];
+    const STAGE_CN = [T('零'), T('一'), T('二'), T('三'), T('四'), T('五'), T('六'), T('七')];
     // 默认只展开「当前阶段」：进行中步骤所在阶段，否则下一步所在阶段；全新进度即阶段 0。
     // 用户手动展开/折叠记在 localStorage；当前阶段变化时（完成一步进入新阶段）清掉记录，回到默认。
     const curStage = currentPathStage();
@@ -988,11 +983,11 @@
             : state === 'doing'
               ? `<button class="btn small primary" data-done="${st.id}">标记完成</button>`
               : `<button class="btn small" data-start="${st.id}">开始学习</button>`;
-        stagesHtml += `<div class="path-step ${state} ${locked ? 'locked' : ''} ${st.quiz ? 'quiz-step' : ''} ${isLastInStage ? 'chain-last' : ''} ${state === 'done' ? 'chain-linked' : ''} ${justConfirmedStep === st.id ? 'just-confirmed' : ''}" id="step-${st.id}">
+        stagesHtml += `<div class="path-step ${state} ${locked ? 'locked' : ''} ${isLastInStage ? 'chain-last' : ''} ${state === 'done' ? 'chain-linked' : ''} ${justConfirmedStep === st.id ? 'just-confirmed' : ''}" id="step-${st.id}">
           <div class="step-block" title="${stepLabel(st.idx)}"><span class="sb-num">${String(st.idx + 1).padStart(2, '0')}</span></div>
           <div class="step-body">
             <div class="step-title-row">
-              <span class="step-title">${st.quiz ? '<span class="step-quiz-badge">测验</span>' : ''}${st.t}</span>
+              <span class="step-title">${st.t}</span>
               <span class="step-state st-${state}">${state === 'done' ? ico('check') + ' 已上链 · 已确认' : state === 'doing' ? '进行中' : '未开始'}</span>
               <span class="step-hours">${ico('clock')} ${st.h} 小时</span>
             </div>
@@ -1056,7 +1051,7 @@
     const strictBtn = document.getElementById('strictToggle');
     if (strictBtn) strictBtn.onclick = () => {
       pathStrict = !pathStrict; savePath();
-      toast(pathStrict ? '严格模式：只有完成当前步骤才能解锁下一步' : '自由模式：所有步骤均可学习');
+      toast(pathStrict ? '严格模式：只有完成当前步骤才能解锁下一步' : T('自由模式：所有步骤均可学习'));
       renderPath();
     };
     if (justConfirmedStep) {
@@ -1072,7 +1067,7 @@
         pathStageOpen[s] = willOpen; savePathStageOpen();
         stg.classList.toggle('stage-collapsed', !willOpen);
         head.setAttribute('aria-expanded', String(willOpen));
-        head.title = (willOpen ? '折叠' : '展开') + '这一阶段';
+        head.title = (willOpen ? '折叠' : T('展开')) + T('这一阶段');
         const arrow = head.querySelector('.ps-arrow');
         if (arrow) arrow.textContent = willOpen ? '▾' : '▸';
       };
@@ -1148,11 +1143,11 @@
       const r = resumeTarget();
       const st = pathStats();
       let sub;
-      if (r.allDone) sub = '已完成全部 ' + st.total + ' 步，可以回到学习路径回顾';
-      else if (!r.hasProgress) sub = '从' + stepLabel(0) + '开始 · ' + escapeHtml(r.step.t);
-      else sub = '已完成 ' + st.done + ' / ' + st.total + ' 步 · ' + (r.doing ? '继续' : '下一步') + '：' + stepLabel(r.idx) + escapeHtml(r.step.t);
+      if (r.allDone) sub = T('已完成全部 ') + st.total + T(' 步，可以回到学习路径回顾');
+      else if (!r.hasProgress) sub = T('从') + stepLabel(0) + T('开始 · ') + escapeHtml(r.step.t);
+      else sub = T('已完成 ') + st.done + ' / ' + st.total + T(' 步 · ') + (r.doing ? '继续' : T('下一步')) + '：' + stepLabel(r.idx) + escapeHtml(r.step.t);
       return '<div class="home-continue">'
-        + '<button class="btn primary big" id="homeContinue">' + (r.allDone ? '查看学习路径' : '继续学习') + ' →</button>'
+        + '<button class="btn primary big" id="homeContinue">' + (r.allDone ? '查看学习路径' : T('继续学习')) + ' →</button>'
         + '<span class="hc-sub">' + sub + '</span>'
       + '</div>';
     })();
@@ -1215,22 +1210,22 @@
   function renderMotion() {
     const p = MOTION;
     const beats = [
-      { icon: 'hash',    t: '哈希雪崩' },
-      { icon: 'tree',    t: 'Merkle 汇聚' },
-      { icon: 'nodes',   t: '共识收敛' },
-      { icon: 'shield',  t: '51% 攻击' },
-      { icon: 'exchange',t: '永续合约' },
-      { icon: 'standard',t: '撮合引擎' },
+      { icon: 'hash',    t: T('哈希雪崩') },
+      { icon: 'tree',    t: T('Merkle 汇聚') },
+      { icon: 'nodes',   t: T('共识收敛') },
+      { icon: 'shield',  t: T('51% 攻击') },
+      { icon: 'exchange',t: T('永续合约') },
+      { icon: 'standard',t: T('撮合引擎') },
     ];
     const stats = [
-      { n: '33', u: '篇', t: '配套精讲', icon: 'book' },
-      { n: '24', u: '步', t: '实战演练', icon: 'check' },
-      { n: '4',  u: '大', t: '学习模块', icon: 'cards' },
+      { n: '33', u: T('篇'), t: T('配套精讲'), icon: 'book' },
+      { n: '24', u: T('步'), t: T('实战演练'), icon: 'check' },
+      { n: '4',  u: T('大'), t: T('学习模块'), icon: 'cards' },
     ];
     const flow = [
-      { n: '01', icon: 'motion', t: '看动画 · 建立直觉', d: '先用 3D 动画看懂原理怎么运转，把哈希、共识这些抽象概念变成脑子里的画面。' },
-      { n: '02', icon: 'book', t: '走路径 · 按阶段精读', d: '顺着学习路径逐阶段精读文档，补齐动画背后的细节、公式与来龙去脉。' },
-      { n: '03', icon: 'check', t: '再验证 · 回动画点一遍', d: '遇到卡壳的概念，回到动画点一遍、改个参数，直觉和细节就对上了。' },
+      { n: '01', icon: 'motion', t: T('看动画 · 建立直觉'), d: T('先用 3D 动画看懂原理怎么运转，把哈希、共识这些抽象概念变成脑子里的画面。') },
+      { n: '02', icon: 'book', t: T('走路径 · 按阶段精读'), d: T('顺着学习路径逐阶段精读文档，补齐动画背后的细节、公式与来龙去脉。') },
+      { n: '03', icon: 'check', t: T('再验证 · 回动画点一遍'), d: T('遇到卡壳的概念，回到动画点一遍、改个参数，直觉和细节就对上了。') },
     ];
     main.innerHTML = `<div class="main-inner motion-page">
       ${pathTopBanner(null)}
@@ -1273,11 +1268,7 @@
   // ---------- 工具箱（学习中的实用工具） ----------
   function renderProjects() {
     const cardsHtml = PROJECTS.map((p, i) => {
-      const stage = C.meta.chapters.find(c => c.num === (i === 0 ? '03' : '04'));
-      const stageDoc = stage && docsById[stage.teacherDocId];
-      const stageHtml = stageDoc
-        ? `<a class="tool-stage" data-go="doc/${stageDoc.id}">${ico('book')}${p.stageLabel} ↗</a>`
-        : `<span class="tool-stage">${p.stageLabel}</span>`;
+      const stageHtml = `<span class="tool-stage">${p.stageLabel}</span>`;
       return `<article class="tool-card">
         <div class="tool-side">
           <div class="tool-num">0${i + 1}</div>
@@ -1306,7 +1297,7 @@
         </div>
         <div class="tools-hero-stat"><b>${PROJECTS.length}</b><span>个工具</span></div>
       </div>
-      <div class="tools-tip">${ico('pin')}建议配合卡片上的「搭配阶段」使用 —— 先看任务书，再开工具动手验证。</div>
+      <div class="tools-tip">${ico('pin')}建议配合卡片上的「搭配阶段」使用 —— 学到对应阶段时，进来点一遍，动手验证记得更牢。</div>
       ${cardsHtml}
     </div>`;
     main.querySelectorAll('[data-go]').forEach(el => {
@@ -1317,7 +1308,7 @@
   // ---------- 文档页 ----------
   function renderDoc(docId, cardMode) {
     const d = docsById[docId];
-    if (!d) { main.innerHTML = '<div class="main-inner"><p>文档不存在</p></div>'; return; }
+    if (!d) { main.innerHTML = T('<div class="main-inner"><p>文档不存在</p></div>'); return; }
     const ch = C.meta.chapters.find(c => c.id === d.chapter);
     const isPrinciple = d.chapter === 'principles';
     const done = !!docProgress[docId];
@@ -1326,7 +1317,6 @@
     const header = `<div class="doc-header">
         <span class="doc-chapter-tag">${isPrinciple ? '原理笔记 · ' + (d.group || '原理') : '阶段 ' + ch.num + ' · ' + ch.title}</span>
         ${d.group ? `<span class="doc-group-name">${d.group}</span>` : ''}
-        ${d.isTeacher ? '<span class="doc-teacher-tag">任务书</span>' : ''}
         <div class="doc-actions">
           ${d.qa ? `<div class="mode-seg">
                    <span data-mode="read" class="${cardMode ? '' : 'on'}">📄 阅读</span>
@@ -1370,7 +1360,7 @@
       else {
         docProgress[docId] = true;
         const n = markStepsDoingForDoc(docId);
-        toast(n ? `已标记本文已读 ✅ 路径中对应的 ${n} 步已标为进行中` : '已标记本文已读 ✅');
+        toast(n ? `已标记本文已读 ✅ 路径中对应的 ${n} 步已标为进行中` : T('已标记本文已读 ✅'));
       }
       saveDoc();
       renderDoc(docId, cardMode);
@@ -1501,7 +1491,7 @@
       q.onclick = () => {
         card.classList.toggle('open');
         const hint = card.querySelector('.toggle-hint');
-        hint.textContent = card.classList.contains('open') ? '点击收起 ▴' : '点击展开答案 ▾';
+        hint.textContent = card.classList.contains('open') ? '点击收起 ▴' : T('点击展开答案 ▾');
       };
       card.querySelectorAll('[data-set]').forEach(btn => {
         btn.onclick = (e) => {
@@ -1513,19 +1503,19 @@
           saveCard();
           card.classList.toggle('known', v === 'known');
           card.classList.toggle('review', v === 'review');
-          toast(v === 'known' ? '标记为已掌握 🧠' : v === 'review' ? '标记为再看看 🔁' : '已清除');
+          toast(v === 'known' ? '标记为已掌握 🧠' : v === 'review' ? '标记为再看看 🔁' : T('已清除'));
         };
       });
     });
     const expandAll = document.getElementById('expandAll');
     if (expandAll) expandAll.onclick = () => {
       main.querySelectorAll('.qa-card').forEach(c => c.classList.add('open'));
-      main.querySelectorAll('.toggle-hint').forEach(h => h.textContent = '点击收起 ▴');
+      main.querySelectorAll('.toggle-hint').forEach(h => h.textContent = T('点击收起 ▴'));
     };
     const collapseAll = document.getElementById('collapseAll');
     if (collapseAll) collapseAll.onclick = () => {
       main.querySelectorAll('.qa-card').forEach(c => c.classList.remove('open'));
-      main.querySelectorAll('.toggle-hint').forEach(h => h.textContent = '点击展开答案 ▾');
+      main.querySelectorAll('.toggle-hint').forEach(h => h.textContent = T('点击展开答案 ▾'));
     };
     const hideKnown = document.getElementById('hideKnown');
     if (hideKnown) hideKnown.onclick = () => {
@@ -1535,7 +1525,7 @@
         else if (cardProgress[c.dataset.card] === 'known') c.style.display = 'none';
       });
       hideKnown.dataset.on = hidden ? '' : '1';
-      hideKnown.textContent = hidden ? '隐藏已掌握' : '显示全部';
+      hideKnown.textContent = hidden ? '隐藏已掌握' : T('显示全部');
     };
   }
 
@@ -1577,7 +1567,7 @@
         body.hidden = !open;
         box.classList.toggle('open', open);
         btn.querySelector('.iq-principle-arrow').textContent = open ? '▴' : '▾';
-        btn.querySelector('span').textContent = open ? '原理讲解 · 收起' : '原理讲解 · 展开看透';
+        btn.querySelector('span').textContent = open ? '原理讲解 · 收起' : T('原理讲解 · 展开看透');
       };
     });
   }
@@ -1586,10 +1576,12 @@
     account: '#1a7f37', idem: '#953800', consistency: '#6e7781', ops: '#1b7c83',
     chain: '#0550ae', 'chain-eng': '#0a7ea4', go: '#00add8', dist: '#9a6700', behavior: '#bf3989',
   };
-  const IQ_LV = ['', '基础', '进阶', '深水'];
+  const IQ_LV = ['', T('基础'), T('进阶'), T('深水')];
   // 新题库无难度标注（level=0），此时不渲染徽章
   const iqLevelTag = q => (q.level && IQ_LV[q.level]) ? `<span class="iq-lv lv-${q.level}">${IQ_LV[q.level]}</span>` : '';
   let iqFilter = { cat: 'all', state: 'all', kw: '' };
+  let iqKwTimer = null;
+  let iqComposing = false;
   let iqSession = null;
 
   function iqStats() {
@@ -1662,19 +1654,19 @@
           if (btn.dataset.set !== 'clear') {
             const span = document.createElement('span');
             span.className = 'iq-st ' + (btn.dataset.set === 'known' ? 'known' : 'review');
-            span.textContent = btn.dataset.set === 'known' ? '已掌握' : '待复习';
+            span.textContent = btn.dataset.set === 'known' ? '已掌握' : T('待复习');
             card.querySelector('.iq-badges').appendChild(span);
           }
         };
       });
     }
     card.classList.add('open');
-    card.querySelector('.iq-hint').textContent = '收起 ▴';
+    card.querySelector('.iq-hint').textContent = T('收起 ▴');
   }
 
   function iqCollapseCard(card) {
     card.classList.remove('open');
-    card.querySelector('.iq-hint').textContent = '展开 ▾';
+    card.querySelector('.iq-hint').textContent = T('展开 ▾');
   }
 
   function iqSetState(qid, v) {
@@ -1689,7 +1681,21 @@
     if (pctEl) pctEl.innerHTML = s.pct + '<span>%</span>';
   }
 
+  function focusIQCard(qid) {
+    const card = main.querySelector(`.iq-card[data-qid="${qid}"]`);
+    if (!card) return;
+    if (!card.classList.contains('open')) iqExpandCard(card);
+    card.classList.add('iq-jump-hl');
+    setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+  }
+
   function renderInterview() {
+    // 切换筛选会重建整个面板：先把当前输入框里还没经防抖生效的内容同步过来，并取消旧定时器
+    const prevInput = document.getElementById('iqSearch');
+    if (prevInput && main.contains(prevInput)) iqFilter.kw = prevInput.value;
+    clearTimeout(iqKwTimer);
+    iqKwTimer = null;
+    iqComposing = false;
     main.classList.add('iq-active');
     const s = iqStats();
     // 各专题掌握进度（看板用）
@@ -1698,7 +1704,7 @@
       const kn = qs.filter(q => iqProgress[q.id] === 'known').length;
       return { id: c.id, name: c.name, total: qs.length, known: kn, pct: qs.length ? Math.round(kn / qs.length * 100) : 0 };
     });
-    const stChips = [['all', '全部'], ['todo', '未掌握'], ['known', '已掌握'], ['review', '待复习']]
+    const stChips = [['all', T('全部')], ['todo', T('未掌握')], ['known', T('已掌握')], ['review', T('待复习')]]
       .map(([v, l]) => `<button class="iq-chip sm ${iqFilter.state === v ? 'active' : ''}" data-st="${v}">${l}</button>`).join('');
 
     main.innerHTML = `<div class="main-inner iq-wrap">
@@ -1743,30 +1749,26 @@
       el.onclick = () => { iqFilter.state = el.dataset.st; renderInterview(); };
     });
     const kw = document.getElementById('iqSearch');
-    let kwTimer;
+    const applyKw = () => { iqFilter.kw = kw.value; renderIQList(); };
+    // 中文输入法组词期间不触发筛选，避免拼音串把列表打得乱跳
+    kw.oncompositionstart = () => { iqComposing = true; clearTimeout(iqKwTimer); };
+    kw.oncompositionend = () => { iqComposing = false; clearTimeout(iqKwTimer); applyKw(); };
     kw.oninput = () => {
-      clearTimeout(kwTimer);
-      kwTimer = setTimeout(() => {
-        iqFilter.kw = kw.value;
-        renderIQList();
-      }, 220);
+      if (iqComposing) return;
+      clearTimeout(iqKwTimer);
+      iqKwTimer = setTimeout(applyKw, 220);
     };
-    kw.onkeydown = e => { if (e.key === 'Enter') { clearTimeout(kwTimer); iqFilter.kw = kw.value; renderIQList(); } };
+    kw.onkeydown = e => { if (e.key === 'Enter') { clearTimeout(iqKwTimer); applyKw(); } };
     document.getElementById('iqMockBtn').onclick = () => startMock(10);
-    // 从搜索结果跳转过来：定位并展开对应面试题
+    // 从全站搜索结果跳转过来：若当前筛选挡住了目标题，先重置筛选再定位展开
     if (pendingIQJump) {
       const qid = pendingIQJump; pendingIQJump = null;
       if (!main.querySelector(`.iq-card[data-qid="${qid}"]`)) {
-        iqFilter.cat = 'all'; iqFilter.state = 'all'; iqFilter.kw = '';
+        iqFilter = { cat: 'all', state: 'all', kw: '' };
+        kw.value = '';
         renderInterview();
-        return;
       }
-      const card = main.querySelector(`.iq-card[data-qid="${qid}"]`);
-      if (card) {
-        if (!card.classList.contains('open')) iqExpandCard(card);
-        card.classList.add('iq-jump-hl');
-        setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
-      }
+      focusIQCard(qid);
     }
   }
 
@@ -1774,33 +1776,45 @@
     const list = iqFiltered();
     const box = document.getElementById('iqList');
     if (!box) return;
+    const hasFilter = iqFilter.cat !== 'all' || iqFilter.state !== 'all' || !!iqFilter.kw;
+    const clearBtn = hasFilter ? '<button class="btn small" id="iqClearFilter">清除筛选</button>' : '';
     if (!list.length) {
-      box.innerHTML = `<div class="iq-empty">没有匹配的题目 🤷 试试换个关键词或清除筛选</div>`;
-      return;
+      box.innerHTML = `<div class="iq-empty">没有匹配的题目 🤷 试试换个关键词 ${clearBtn}</div>`;
+    } else {
+      const byCat = {};
+      list.forEach(q => { (byCat[q.cat] = byCat[q.cat] || []).push(q); });
+
+      const groups = IQ.categories.filter(c => byCat[c.id]).map(c => {
+        const qs = byCat[c.id];
+        const known = qs.filter(q => iqProgress[q.id] === 'known').length;
+        return `<section class="iq-group">
+          <div class="iq-group-head">
+            <span class="iq-dot" style="background:${IQ_COLORS[c.id] || '#57606a'}"></span>
+            <h2>${c.name}</h2>
+            <span class="iq-group-desc">${escapeHtml(c.desc)}</span>
+            <span class="iq-group-count">${known} / ${qs.length}</span>
+          </div>
+          <div class="iq-list">${qs.map(iqCardHtml).join('')}</div>
+        </section>`;
+      }).join('');
+
+      box.innerHTML = `<div class="iq-list-head">
+          <span>共 <b>${list.length}</b> 道题</span>
+          ${clearBtn}
+          <span style="flex:1"></span>
+          <button class="btn small" id="iqExpandAll">展开可见</button>
+          <button class="btn small" id="iqCollapseAll">全部收起</button>
+        </div>${groups}`;
     }
-    const byCat = {};
-    list.forEach(q => { (byCat[q.cat] = byCat[q.cat] || []).push(q); });
 
-    const groups = IQ.categories.filter(c => byCat[c.id]).map(c => {
-      const qs = byCat[c.id];
-      const known = qs.filter(q => iqProgress[q.id] === 'known').length;
-      return `<section class="iq-group">
-        <div class="iq-group-head">
-          <span class="iq-dot" style="background:${IQ_COLORS[c.id] || '#57606a'}"></span>
-          <h2>${c.name}</h2>
-          <span class="iq-group-desc">${escapeHtml(c.desc)}</span>
-          <span class="iq-group-count">${known} / ${qs.length}</span>
-        </div>
-        <div class="iq-list">${qs.map(iqCardHtml).join('')}</div>
-      </section>`;
-    }).join('');
-
-    box.innerHTML = `<div class="iq-list-head">
-        <span>共 <b>${list.length}</b> 道题</span>
-        <span style="flex:1"></span>
-        <button class="btn small" id="iqExpandAll">展开可见</button>
-        <button class="btn small" id="iqCollapseAll">全部收起</button>
-      </div>${groups}`;
+    const clearEl = document.getElementById('iqClearFilter');
+    if (clearEl) clearEl.onclick = () => {
+      iqFilter = { cat: 'all', state: 'all', kw: '' };
+      const inp = document.getElementById('iqSearch');
+      if (inp) inp.value = '';
+      renderInterview();
+    };
+    if (!list.length) return;
 
     box.querySelectorAll('.iq-card').forEach(card => {
       card.querySelector('[data-toggle]').onclick = () => {
@@ -1814,6 +1828,8 @@
     document.getElementById('iqCollapseAll').onclick = () => {
       box.querySelectorAll('.iq-card').forEach(iqCollapseCard);
     };
+    // 动态重渲染后同步英文化，避免搜索后列表文案退回中文
+    if (window.I18N && window.I18N.localizeDOM) window.I18N.localizeDOM(box);
   }
 
   // ---- 模拟面试 ----
@@ -1980,7 +1996,7 @@
   // ---------- 搜索 ----------
   // 搜索结果里的分类中文名
   function chapterLabel(chId) {
-    if (chId === 'principles') return '原理笔记';
+    if (chId === 'principles') return T('原理笔记');
     const ch = C.meta.chapters.find(c => c.id === chId);
     return ch ? `阶段 ${ch.num} · ${ch.title}` : chId;
   }
@@ -1999,7 +2015,7 @@
   }
   function renderSearch(q) {
     q = q.trim();
-    if (!q) { main.innerHTML = '<div class="main-inner"><p>输入关键词开始搜索</p></div>'; return; }
+    if (!q) { main.innerHTML = T('<div class="main-inner"><p>输入关键词开始搜索</p></div>'); return; }
     const kw = q.toLowerCase();
     const docResults = [];
     C.searchIndex.forEach(d => {
@@ -2082,10 +2098,10 @@
     const pathDone = LP.steps.filter(st => pathProgress[st.id] === 'done').length;
     const iqKnown = IQ.questions.filter(q => iqProgress[q.id] === 'known').length;
     const parts = [
-      { key: 'path', name: '学习路径', done: pathDone, total: LP.steps.length, unit: '步', weight: 0.5 },
-      { key: 'docs', name: '文档阅读', done: docsRead, total: docIds.length, unit: '篇', weight: 0.2 },
-      { key: 'cards', name: '复习卡片', done: cardsKnown, total: C.cards.length, unit: '张', weight: 0.15 },
-      { key: 'iq', name: '面试题', done: iqKnown, total: IQ.questions.length, unit: '道', weight: 0.15 },
+      { key: 'path', name: T('学习路径'), done: pathDone, total: LP.steps.length, unit: T('步'), weight: 0.5 },
+      { key: 'docs', name: T('文档阅读'), done: docsRead, total: docIds.length, unit: T('篇'), weight: 0.2 },
+      { key: 'cards', name: T('复习卡片'), done: cardsKnown, total: C.cards.length, unit: T('张'), weight: 0.15 },
+      { key: 'iq', name: T('面试题'), done: iqKnown, total: IQ.questions.length, unit: T('道'), weight: 0.15 },
     ].map(p => ({ ...p, pct: p.total ? Math.round(p.done / p.total * 100) : 0 }));
     const pct = Math.round(parts.reduce((a, p) => a + p.weight * (p.total ? p.done / p.total : 0), 0) * 100);
     return { parts, pct };
@@ -2148,9 +2164,9 @@
       try {
         const data = JSON.parse(String(reader.result));
         if (!data || typeof data !== 'object' || !['docs', 'cards', 'path', 'interview'].some(k => data[k] && typeof data[k] === 'object')) {
-          throw new Error('格式不正确');
+          throw new Error(T('格式不正确'));
         }
-        if (!confirm('导入会覆盖当前的阅读进度、卡片、学习路径和面试题记录，确定继续吗？')) return;
+        if (!confirm(T('导入会覆盖当前的阅读进度、卡片、学习路径和面试题记录，确定继续吗？'))) return;
         docProgress = data.docs && typeof data.docs === 'object' ? data.docs : {};
         cardProgress = data.cards && typeof data.cards === 'object' ? data.cards : {};
         pathProgress = data.path && typeof data.path === 'object' ? data.path : {};
@@ -2166,7 +2182,7 @@
     reader.readAsText(file);
   }
   function resetAllProgress() {
-    if (confirm('确定清空所有阅读进度、卡片掌握、面试题标记与学习路径记录吗？此操作无法撤销，建议先导出备份。')) {
+    if (confirm(T('确定清空所有阅读进度、卡片掌握、面试题标记与学习路径记录吗？此操作无法撤销，建议先导出备份。'))) {
       localStorage.removeItem(LS_DOC);
       localStorage.removeItem(LS_CARD);
       localStorage.removeItem(LS_PATH);
@@ -2181,7 +2197,11 @@
   // ---------- 重置 ----------
   document.getElementById('resetBtn').onclick = resetAllProgress;
 
-  document.getElementById('buildDate').textContent = '更新于 ' + C.meta.builtAt;
+  // ---------- 语言切换 ----------
+  const langBtn = document.getElementById('langToggle');
+  if (langBtn) langBtn.onclick = () => window.I18N.toggle();
+
+  document.getElementById('buildDate').textContent = T('更新于 ') + C.meta.builtAt;
 
   // ---------- 侧栏折叠 ----------
   const appEl = document.getElementById('app');
@@ -2189,7 +2209,7 @@
   function applyNavCollapsed() {
     appEl.classList.toggle('nav-collapsed', navCollapsed);
     navToggle.textContent = navCollapsed ? '›' : '‹';
-    const tip = navCollapsed ? '展开侧边栏' : '收起侧边栏';
+    const tip = navCollapsed ? '展开侧边栏' : T('收起侧边栏');
     navToggle.title = tip;
     navToggle.setAttribute('aria-label', tip);
   }

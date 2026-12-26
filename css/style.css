@@ -132,6 +132,9 @@ input { font-family: inherit; }
 .nav-chapter .arrow { margin-left: auto; font-size: 11.5px; color: var(--text-3); }
 .nav-chapter.course-entry { margin-top: 14px; position: relative; }
 .nav-chapter.course-entry::before { content: "学习阶段"; display: block; font-size: 11.5px; letter-spacing: 1.3px; text-transform: uppercase; color: var(--text-3); font-weight: 700; padding: 0 10px 8px; }
+/* 英文模式：侧栏伪元素标题 */
+html[lang="en"] #nav::before { content: "Learning center"; }
+html[lang="en"] .nav-chapter.course-entry::before { content: "Learning stages"; }
 
 /* 课程二级菜单 */
 .course-sub { transition: .15s; }
@@ -164,7 +167,6 @@ input { font-family: inherit; }
 .nav-doc.done .dot { background: var(--green); }
 .nav-doc.active .dot { background: var(--accent); }
 .nav-doc .ico { width: 12px; height: 12px; }
-.nav-doc.teacher-entry { color: var(--text-2); }
 .qa-badge { margin-left: auto; font-size: 11.5px; font-family: var(--mono); padding: 0 5px; border-radius: 5px; background: var(--bg-soft); color: var(--text-3); }
 .nav-chapter.closed .nav-doc, .nav-chapter.closed .nav-group { display: none; }
 .nav-doc.g-hidden { display: none; }
@@ -454,7 +456,6 @@ h3 { font-size: 16px; font-weight: 650; }
 .doc-header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .doc-chapter-tag { font-size: 11.5px; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 3px 10px; border-radius: 99px; }
 .doc-group-name { font-size: 11.5px; color: var(--text-3); }
-.doc-teacher-tag { font-size: 11.5px; color: var(--accent-2); background: var(--accent-2-soft); padding: 2px 8px; border-radius: 6px; }
 .doc-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .mode-seg { display: inline-flex; padding: 3px; border-radius: 9px; background: var(--bg-soft); border: 1px solid var(--border); }
 .mode-seg span { font-size: 12px; padding: 4px 11px; border-radius: 7px; cursor: pointer; color: var(--text-3); }
@@ -623,6 +624,7 @@ h3 { font-size: 16px; font-weight: 650; }
 .iq-principle-pr { font-size: 12px; color: var(--note); font-weight: 600; margin-bottom: 8px; }
 .iq-principle-src { font-size: 11.5px; color: var(--text-3); margin: 0 14px 10px; padding-top: 8px; border-top: 1px dashed var(--border); }
 .iq-empty { padding: 50px 20px; text-align: center; color: var(--text-3); background: var(--bg-card); border: 1px dashed var(--border); border-radius: var(--radius); }
+.iq-empty .btn { margin-left: 10px; vertical-align: 1px; }
 
 /* 模拟面试浮层 */
 .iq-mock { position: fixed; inset: 0; z-index: 100; background: rgba(20,22,31,.42); display: none; align-items: center; justify-content: center; padding: 24px; backdrop-filter: blur(3px); }
@@ -722,8 +724,6 @@ h3 { font-size: 16px; font-weight: 650; }
 /* 学习路径：阶段标签与提示 */
 .ps-tag { font-size: 11.5px; font-weight: 600; color: var(--accent-2); background: var(--accent-2-soft); padding: 2px 9px; border-radius: 99px; }
 .path-stage-note { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0 2px; padding: 8px 12px; font-size: 13px; color: var(--text-2); background: #fff8e8; border: 1px solid #f3e2b8; border-radius: 9px; }
-.step-quiz-badge { display: inline-block; margin-right: 6px; font-size: 11.5px; font-weight: 700; color: var(--orange); background: #fff3e6; border: 1px solid #f5d7b5; padding: 0 6px; border-radius: 5px; vertical-align: 1px; }
-.path-step.quiz-step .step-dot { border-style: dashed; }
 
 /* 资料页：路径位置提示与底部操作 */
 .path-banner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; padding: 9px 14px; border-radius: 10px; background: var(--accent-soft); border: 1px solid #d9e4f7; font-size: 13px; color: var(--text-2); }
@@ -833,6 +833,16 @@ html[data-theme="dark"] body {
 }
 .theme-toggle:hover { border-color: var(--border-strong); color: var(--accent); }
 .theme-toggle svg { width: 17px; height: 17px; }
+
+/* 语言切换：比图标按钮略宽，容纳「中 / EN」 */
+.lang-toggle {
+  flex: none; height: 34px; padding: 0 11px; border-radius: 9px;
+  border: 1px solid var(--border); background: var(--bg-card); color: var(--text-2);
+  font-size: 12px; font-weight: 600; letter-spacing: .3px; cursor: pointer;
+  display: grid; place-items: center; transition: .15s; white-space: nowrap;
+}
+.lang-toggle:hover { border-color: var(--border-strong); color: var(--accent); }
+html[data-theme="dark"] .lang-toggle:hover { border-color: var(--border-strong); color: var(--accent); }
 .theme-toggle .i-sun { display: none; }
 html[data-theme="dark"] .theme-toggle .i-sun { display: block; }
 html[data-theme="dark"] .theme-toggle .i-moon { display: none; }
@@ -890,7 +900,6 @@ html[data-theme="dark"] .iq-principle-toggle:hover { background: var(--bg-hover)
 html[data-theme="dark"] .iqm-close { background: var(--bg-card); }
 html[data-theme="dark"] .iq-card.iq-jump-hl { box-shadow: 0 0 0 3px rgba(76,201,240,.35); }
 html[data-theme="dark"] .path-stage-note { background: rgba(251,191,36,.08); border-color: rgba(251,191,36,.28); }
-html[data-theme="dark"] .step-quiz-badge { background: rgba(251,191,36,.10); border-color: rgba(251,191,36,.3); }
 html[data-theme="dark"] .path-banner { border-color: rgba(76,201,240,.25); }
 html[data-theme="dark"] .path-bottom { background: linear-gradient(120deg, rgba(76,201,240,.08), var(--bg-card)); }
 html[data-theme="dark"] .qa-card.known { border-color: rgba(45,212,191,.45); }
@@ -953,7 +962,6 @@ html[data-theme="dark"] .hljs-deletion { color: #ffdcd7; background-color: #6706
 .path-step.done .step-block { border-color: var(--chain-done); color: #fff; background: var(--chain-done); box-shadow: inset 0 0 0 2px var(--chain-done), inset 0 0 0 3px rgba(255,255,255,.35); }
 html[data-theme="dark"] .path-step.done .step-block { color: #03130f; box-shadow: inset 0 0 0 2px var(--chain-done), inset 0 0 0 3px rgba(3,19,15,.35), 0 0 14px -2px rgba(45,212,191,.7); }
 html[data-theme="dark"] .path-step.doing .step-block { box-shadow: inset 0 0 0 2px var(--bg-card), inset 0 0 0 3px rgba(76,201,240,.25), 0 0 14px -2px rgba(76,201,240,.7); }
-.path-step.quiz-step .step-block { border-style: dashed; }
 .path-step.locked .step-block { border-style: dashed; }
 /* 区块之间的连接：竖线 + 中间的小链接环 */
 .path-step:not(.chain-last)::before {

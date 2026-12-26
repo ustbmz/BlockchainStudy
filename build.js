@@ -1,143 +1,76 @@
-// 构建脚本：把老师的作业要求 + 我的作业答案汇总为 content.js
-// 用法: node build.js
+// 构建脚本：把学习资料（笔记 + 原理 + 补缺讲解）汇总为 content.js
+// 纯学习内容：不含老师任务书、作业代码、阶段测验。用法: node build.js
 const fs = require('fs');
 const path = require('path');
 
-// 源素材目录，可用环境变量覆盖：HW_DIR=... ANS_DIR=... node build.js
-const HW = process.env.HW_DIR || '/Users/cnmz/Study/HomeworkList';
+// 源素材目录，可用环境变量覆盖：ANS_DIR=... node build.js
 const ANS = process.env.ANS_DIR || '/Users/cnmz/Projects/homeWork';
 const OUT = path.join(__dirname, 'js', 'content.js');
 
-// 老师任务书读取：优先 HW_DIR → homeWork/_teacher/ → 站点仓库 sources/teacher/<章节id>.md
-function readTeacher(file, chId) {
-  if (fs.existsSync(file)) return fs.readFileSync(file, 'utf8');
-  const fallbacks = [
-    path.join(ANS, '_teacher', path.basename(file)),
-    path.join(__dirname, 'sources', 'teacher', `${chId}.md`),
-  ];
-  for (const fallback of fallbacks) {
-    if (fs.existsSync(fallback)) {
-      if (!readTeacher._warned) {
-        console.warn(`[warn] HW 目录缺失，老师任务书回落到 ${fallback}`);
-        readTeacher._warned = true;
-      }
-      return fs.readFileSync(fallback, 'utf8');
-    }
-  }
-  throw new Error(`老师任务书找不到：${file}（两个回落路径都不存在）`);
-}
-
-// ---------- 内容清单（按课程 5 大阶段组织） ----------
+// ---------- 内容清单（按 6 个学习阶段组织，只保留学习资料） ----------
 const chapters = [
   {
     id: 'go',
     num: '01',
-    title: 'Golang 后端基础',
+    title: 'Go 后端工程',
     weeks: 3,
-    summary: 'Go 基础语法 → 并发编程 → GORM → Gin → 个人博客系统大作业，打牢 DApp 后端开发基本功。',
-    teacherFile: path.join(HW, '01.基础一：DApp 后端基础(Golang的学习).md'),
+    summary: '从基础语法到并发模型、GORM 数据库与 Gin Web 框架，系统打牢 Go 后端开发基本功。',
     groups: [
-      { name: 'Lesson 01 · Go 基础', docs: [
-        { title: 'LeetCode 算法题笔记', file: 'backup/lesson01/01-leetcode.md', lang: 'md' },
-        { title: 'SumTwoN', file: 'backup/lesson01/SumTwoN.go', lang: 'go' },
-        { title: 'ArrayDuplicates', file: 'backup/lesson01/ArrayDuplicates.go', lang: 'go' },
-        { title: 'MergeIntervals', file: 'backup/lesson01/MergeIntervals.go', lang: 'go' },
-        { title: 'PlusOne', file: 'backup/lesson01/plusOne.go', lang: 'go' },
-        { title: 'PlusOne V2', file: 'backup/lesson01/plusOneV2.go', lang: 'go' },
+      { name: '系统讲解', docs: [
+        { id: 'l1', title: 'Go 基础语法系统梳理', src: 'sources/learn/l1-go-foundations.md', lang: 'md' },
+        { id: 'l2', title: 'Go 并发编程：goroutine、channel 与同步', src: 'sources/learn/l2-go-concurrency.md', lang: 'md' },
+        { id: 'l3', title: 'GORM 数据库开发：从 SQL 到 ORM', src: 'sources/learn/l3-gorm.md', lang: 'md' },
+        { id: 'l4', title: 'Gin Web 框架与 REST API 工程实践', src: 'sources/learn/l4-gin.md', lang: 'md' },
       ]},
-      { name: 'Lesson 02 · Go 进阶（并发/OOP）', docs: [
+      { name: '学习笔记', docs: [
         { title: 'Go 进阶学习笔记（并发 / OOP）', file: 'backup/lesson02/README.md', lang: 'md' },
-        { title: 'Goroutine', file: 'backup/lesson02/goroutine.go', lang: 'go' },
-        { title: 'Channel', file: 'backup/lesson02/channel.go', lang: 'go' },
-        { title: 'Lock 同步', file: 'backup/lesson02/lock.go', lang: 'go' },
-        { title: 'OOP', file: 'backup/lesson02/oop.go', lang: 'go' },
-        { title: 'Pointer', file: 'backup/lesson02/pointer.go', lang: 'go' },
-      ]},
-      { name: 'Lesson 03 · GORM 数据库', docs: [
         { title: 'GORM 学习笔记', file: 'backup/lesson03/README.md', lang: 'md' },
-        { title: 'Hooks 钩子', file: 'backup/lesson03/hooks.go', lang: 'go' },
-        { title: 'Models 模型', file: 'backup/lesson03/models.go', lang: 'go' },
-        { title: 'Query 查询', file: 'backup/lesson03/query.go', lang: 'go' },
-      ]},
-      { name: 'Lesson 04 · Gin 博客系统大作业', docs: [
-        { title: '博客系统 README', file: 'backup/lesson04/ApiuseGIN/README.md', lang: 'md' },
-        { title: '实现指南', file: 'backup/lesson04/ApiuseGIN/IMPLEMENTATION_GUIDE.md', lang: 'md' },
-        { title: '测试结果', file: 'backup/lesson04/ApiuseGIN/TEST_RESULTS.md', lang: 'md' },
-        { title: 'handlers/auth.go', file: 'backup/lesson04/ApiuseGIN/handlers/auth.go', lang: 'go' },
-        { title: 'handlers/post.go', file: 'backup/lesson04/ApiuseGIN/handlers/post.go', lang: 'go' },
-        { title: 'handlers/comment.go', file: 'backup/lesson04/ApiuseGIN/handlers/comment.go', lang: 'go' },
-        { title: 'middleware/auth.go', file: 'backup/lesson04/ApiuseGIN/middleware/auth.go', lang: 'go' },
-        { title: 'models/models.go', file: 'backup/lesson04/ApiuseGIN/models/models.go', lang: 'go' },
-        { title: 'utils/jwt.go', file: 'backup/lesson04/ApiuseGIN/utils/jwt.go', lang: 'go' },
-        { title: 'utils/password.go', file: 'backup/lesson04/ApiuseGIN/utils/password.go', lang: 'go' },
       ]},
     ],
   },
   {
     id: 'solidity',
     num: '02',
-    title: 'Solidity 智能合约基础',
+    title: 'Solidity 合约开发',
     weeks: 3,
-    summary: 'Solidity 语法 → 进阶特性与安全 → Hardhat/Foundry 框架 → 作业实战（算法合约 / 求助水池 / NFT 拍卖市场）。',
-    teacherFile: path.join(HW, '02.Solidity智能合约基础.md'),
+    summary: '掌握 Solidity 语法、EVM 存储与 Gas、合约安全与 Foundry 工具链，能写、能审、能测智能合约。',
     groups: [
-      { name: '学习资料', docs: [
+      { name: '系统讲解', docs: [
+        { id: 'l5', title: 'EVM 存储模型与 Gas 机制', src: 'sources/learn/l5-evm-storage-gas.md', lang: 'md' },
+        { id: 'l6', title: 'Solidity 安全实践与常见漏洞', src: 'sources/learn/l6-solidity-security.md', lang: 'md' },
+        { id: 'l7', title: 'Hardhat 与 Foundry 开发工具链', src: 'sources/learn/l7-foundry-toolchain.md', lang: 'md' },
+      ]},
+      { name: '学习笔记与题库', docs: [
         { title: 'Solidity 学习大纲（1445 行完整笔记）', file: 'backup/solidity/Solidity学习大纲.md', lang: 'md' },
         { title: 'Solidity 高频面试题（50 题）', file: 'backup/solidity/Solidity面试题.md', lang: 'md', qa: 'h3' },
-      ]},
-      { name: 'Homework 01 · 算法合约', docs: [
-        { title: 'binarySearch 二分查找', file: 'backup/solidity/homework01/binarySearch.sol', lang: 'solidity' },
-        { title: 'checkMark 打标记', file: 'backup/solidity/homework01/checkMark.sol', lang: 'solidity' },
-        { title: 'mergeSortedArray 合并有序数组', file: 'backup/solidity/homework01/mergeSortedArray.sol', lang: 'solidity' },
-      ]},
-      { name: 'Homework 02 · 求助水池', docs: [
-        { title: 'BeggingContract', file: 'backup/solidity/homework02/BeggingContract.sol', lang: 'solidity' },
-      ]},
-      { name: 'Homework 03 · NFT 拍卖市场', docs: [
-        { title: 'NFT 拍卖市场 README', file: 'backup/solidity/homework03/nft-auction-market/README.md', lang: 'md' },
-        { title: '测试报告', file: 'backup/solidity/homework03/nft-auction-market/测试报告.md', lang: 'md' },
-        { title: 'NftAuction.sol', file: 'backup/solidity/homework03/nft-auction-market/contracts/NftAuction.sol', lang: 'solidity' },
-        { title: 'NftAuctionV2.sol（升级版）', file: 'backup/solidity/homework03/nft-auction-market/contracts/NftAuctionV2.sol', lang: 'solidity' },
-        { title: 'AuctionNFT.sol', file: 'backup/solidity/homework03/nft-auction-market/contracts/AuctionNFT.sol', lang: 'solidity' },
-        { title: 'AuctionProxy.sol（代理合约）', file: 'backup/solidity/homework03/nft-auction-market/contracts/AuctionProxy.sol', lang: 'solidity' },
       ]},
     ],
   },
   {
     id: 'backend',
     num: '03',
-    title: '后端实战：Go-Ethereum',
-    weeks: 1,
-    summary: '用 Go 与以太坊交互：RPC 客户端、账户与单位换算、查询区块、构建并签名发送交易、合约 ABI 与绑定。',
-    teacherFile: path.join(HW, '03.后端实战.md'),
+    title: '链上交互与 DApp',
+    weeks: 2,
+    summary: '用 Go 与以太坊交互：RPC 查询、账户与交易、ABI 与合约绑定，再到 Ethers.js + MetaMask 打通 DApp 全链路。',
     groups: [
-      { name: '笔记与架构', docs: [
+      { name: '系统讲解', docs: [
+        { id: 'l8', title: 'go-ethereum 实战：RPC、账户与交易', src: 'sources/learn/l8-ethereum-rpc-transactions.md', lang: 'md' },
+        { id: 'l9', title: 'ABI 与合约绑定：Go 调用智能合约', src: 'sources/learn/l9-abi-contract-binding.md', lang: 'md' },
+        { id: 'l10', title: 'DApp 前端：Ethers.js 与 MetaMask', src: 'sources/learn/l10-dapp-frontend.md', lang: 'md' },
+      ]},
+      { name: '笔记与实战', docs: [
         { title: 'goEth 项目说明', file: 'backup/goEth/README.md', lang: 'md' },
         { title: 'Go-Ethereum 核心功能与架构设计', file: 'backup/goEth/src/Go-Ethereum 核心功能与架构设计.md', lang: 'md' },
-      ]},
-      { name: '实战模块', docs: [
-        { title: 'counter · 合约部署与调用', file: 'backup/goEth/src/counter/README.md', lang: 'md' },
-        { title: 'counter/main.go', file: 'backup/goEth/src/counter/main.go', lang: 'go' },
-        { title: 'Counter.sol', file: 'backup/goEth/src/counter/contracts/Counter.sol', lang: 'solidity' },
-        { title: 'queryblock · 查询区块', file: 'backup/goEth/src/queryblock/README.md', lang: 'md' },
-        { title: 'queryblock/main.go', file: 'backup/goEth/src/queryblock/main.go', lang: 'go' },
-        { title: 'queryblock/rpc/rpc.go', file: 'backup/goEth/src/queryblock/rpc/rpc.go', lang: 'go' },
-        { title: 'sendtx/main.go · 发送交易', file: 'backup/goEth/src/queryblock/sendtx/main.go', lang: 'go' },
-        { title: 'sendtx/main_test.go', file: 'backup/goEth/src/queryblock/sendtx/main_test.go', lang: 'go' },
       ]},
     ],
   },
   {
     id: 'defi',
     num: '04',
-    title: '合约实战：Stake / Uniswap / ERC',
+    title: 'DeFi 协议实战',
     weeks: 3,
-    summary: 'MetaNodeStake 质押合约分析与 Foundry 迁移测试 → Uniswap V2/V3 原理与问答（ERC/EIP 标准见学习路径外链手册）。',
-    teacherFile: path.join(HW, '04.合约实战学习.md'),
+    summary: 'MetaNodeStake 质押合约分析与 Foundry 迁移测试，Uniswap V2/V3 原理与问答，配套安全实战。',
     groups: [
-      { name: '作业题目', docs: [
-        { title: '合约实战作业题目', file: 'backup/MeteNode/00.合约实战作业题目.md', lang: 'md' },
-      ]},
       { name: 'MetaNodeStake 质押合约', docs: [
         { title: '业务逻辑分析', file: '01.MetaNodeStake-业务逻辑分析.md', lang: 'md' },
         { title: 'Foundry 迁移记录', file: '02.Foundry-迁移记录.md', lang: 'md' },
@@ -160,10 +93,9 @@ const chapters = [
   {
     id: 'project',
     num: '05',
-    title: '项目拆解',
+    title: '项目拆解与输出',
     weeks: 6,
-    summary: '四个项目（Pledge / EasySwap / MetaNode 永续 / market-match），每个项目两份文档：合约拆解学习笔记 + 项目拆解文档。',
-    teacherFile: path.join(HW, '05.项目拆解.md'),
+    summary: '四个项目（Pledge / EasySwap / MetaNode 永续 / market-match）的合约拆解与项目复盘，配合拆解方法论形成输出。',
     groups: [
       { name: 'Pledge · 固定利率借贷', docs: [
         { title: 'Pledge 合约拆解学习笔记', src: '/Users/cnmz/Study/ProjectBreakdown/ProjectBreakdown-Pledge/Pledge合约拆解学习笔记.md', lang: 'md' },
@@ -257,7 +189,7 @@ for (const ch of chapters) {
   ch.docs = [];
   for (const g of ch.groups) {
     for (const d of g.docs) {
-      const id = `d${++idc}`;
+      const id = d.id || `d${++idc}`;
       let content, cards = [];
       if (d.inline === 'projectTodo') {
         content = [
@@ -419,8 +351,10 @@ for (const ch of chapters) {
           '> 待填',
         ].join('\n');
       } else if (d.lang === 'md') {
-        if (d.src && fs.existsSync(d.src)) {
-          content = stripFrontmatter(fs.readFileSync(d.src, 'utf8'));
+        // src 相对仓库根解析（补缺文档），也兼容绝对路径；d.file 走 ANS 目录（旧笔记）
+        const srcPath = d.src && (d.src.startsWith('/') ? d.src : path.join(__dirname, d.src));
+        if (srcPath && fs.existsSync(srcPath)) {
+          content = stripFrontmatter(fs.readFileSync(srcPath, 'utf8'));
         } else if (d.src && oldDocs[d.title]) {
           content = oldDocs[d.title];
           console.log(`[reuse] 源文件缺失，沿用上次构建内容：${d.title}`);
@@ -460,15 +394,6 @@ for (const ch of chapters) {
       d._id = id; // 回写到清单条目，供 meta 使用
     }
   }
-  // 老师的作业要求文档（pinned）
-  const tid = `t-${ch.id}`;
-  const tDoc = {
-    id: tid, chapter: ch.id, group: '老师要求', title: '作业要求（老师的原始任务书）',
-    isTeacher: true, lang: 'md', qa: false,
-    content: readTeacher(ch.teacherFile, ch.id),
-  };
-  ch.docs.unshift(tDoc);
-  docIndex.push(tDoc);
 }
 
 // ---------- 原理笔记文档（独立章节 id=principles，不进课程 chapters / navOrder / 进度） ----------
@@ -509,9 +434,6 @@ const basicsChapter = {
       { id: 'b7', title: 'Gas、nonce 与区块浏览器', src: 'sources/basics/07-gas-nonce-explorer.md' },
       { id: 'b8', title: '测试网与 MetaMask 实操：发出你的第一笔链上交易', src: 'sources/basics/08-testnet-metamask.md' },
     ]},
-    { name: '阶段测验与小作业', docs: [
-      { id: 'b9', title: '阶段 0 小测验：区块链基础', src: 'sources/basics/q0-quiz.md' },
-    ]},
   ],
 };
 // 其它新增文档：挂到对应课程阶段下（group 为侧栏分组名）
@@ -519,12 +441,7 @@ const extraDocs = [
   { id: 'b10', chapter: 'backend', group: '实战：DApp 全链路', title: 'DApp 全链路实战：合约 + 钱包 + 前端页面', src: 'sources/basics/dapp-fullstack.md' },
   { id: 'b11', chapter: 'defi', group: '安全实战', title: '安全实战：Ethernaut 闯关与常见漏洞清单', src: 'sources/basics/security-practice.md' },
   { id: 'b12', chapter: 'project', group: '毕业后方向', title: '毕业后方向：从课程走向区块链工程师', src: 'sources/basics/career-directions.md' },
-  { id: 'b13', chapter: 'go', group: '阶段测验与小作业', title: '阶段 1 小测验与小作业：Golang 后端基础', src: 'sources/basics/q1-quiz.md' },
-  { id: 'b14', chapter: 'solidity', group: '阶段测验与小作业', title: '阶段 2 小测验与小作业：Solidity 智能合约基础', src: 'sources/basics/q2-quiz.md' },
-  { id: 'b15', chapter: 'backend', group: '阶段测验与小作业', title: '阶段 3 小测验与小作业：后端实战 Go-Ethereum', src: 'sources/basics/q3-quiz.md' },
-  { id: 'b16', chapter: 'defi', group: '阶段测验与小作业', title: '阶段 4 小测验与小作业：合约实战 Stake / Uniswap / ERC', src: 'sources/basics/q4-quiz.md' },
-  { id: 'b17', chapter: 'project', group: '阶段测验与小作业', title: '阶段 5 小测验与小作业：项目拆解与实战', src: 'sources/basics/q5-quiz.md' },
-  // 项目拆解模板（原本写在 build.js 里但未加入站点）
+  // 项目拆解模板
   { id: 'b18', chapter: 'project', group: '拆解方法', title: '项目拆解模板（三大项目通用）', src: 'sources/basics/project-template.md' },
 ];
 function readRepoSource(src, title) {
@@ -536,7 +453,6 @@ function readRepoSource(src, title) {
 const basicsMeta = {
   id: basicsChapter.id, num: basicsChapter.num, title: basicsChapter.title, weeks: basicsChapter.weeks, summary: basicsChapter.summary,
   groups: basicsChapter.groups.map(g => ({ name: g.name, docIds: g.docs.map(d => d.id) })),
-  teacherDocId: null,
 };
 for (const g of basicsChapter.groups) {
   for (const d of g.docs) {
@@ -795,7 +711,6 @@ const meta = {
     return {
       id: c.id, num: c.num, title: c.title, weeks: c.weeks, summary: c.summary,
       groups,
-      teacherDocId: `t-${c.id}`,
     };
   })],
   cardCount: allCards.length,
