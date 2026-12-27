@@ -69,6 +69,7 @@
     '未开始': 'Not started',
     '下一步': 'Next step',
     '完成本步，进入下一步 →': 'Complete this step, go next →',
+    '进入下一步 →': 'Next step →',
     '完成本步 🎉': 'Complete this step 🎉',
     '本步已完成': 'Step completed',
     '继续下一步 →': 'Continue to next →',

@@ -2,6 +2,12 @@
 (function () {
   // 文案翻译：英文模式查字典，中文或未命中返回原文。数据由 i18n 按语言预加载为同名全局。
   const T = (window.I18N && window.I18N.t) || function (s) { return s; };
+  // 当前是否英文模式（需要区分英文单复数、语序的动态文案自行拼装）
+  const isEn = () => !!(window.I18N && window.I18N.getLang && window.I18N.getLang() === 'en');
+  // 题干里的行内代码：转义 HTML 后把 `code` 渲染成 <code>
+  function inlineCode(s) {
+    return escapeHtml(String(s == null ? '' : s)).replace(/`([^`]+)`/g, '<code>$1</code>');
+  }
   const C = window.__CONTENT__;
   const LP = window.__LEARN_PATH__ || { steps: [] };
   const docsById = {};
@@ -706,7 +712,7 @@
     const state = pathProgress[st.id] || 'todo';
     return `<div class="path-bottom">
       <div class="pbt-info">
-        <div class="pbt-label">学习路径 · ${stepLabel(i)} / 共 ${LP.steps.length} 步</div>
+        <div class="pbt-label">${isEn() ? `Learning Path · ${stepLabel(i)} of ${LP.steps.length}` : `学习路径 · ${stepLabel(i)} / 共 ${LP.steps.length} 步`}</div>
         <div class="pbt-title">${escapeHtml(st.t)}</div>
         ${next ? `<div class="pbt-next">下一步：${escapeHtml(next.t)}</div>` : '<div class="pbt-next">这是路径的最后一步 🎉</div>'}
       </div>
@@ -773,12 +779,14 @@
   function renderPath() {
     const stats = pathStats();
     const nextStep = LP.steps[stats.nextIdx];
+    const EN = isEn();
+    const hr = n => EN ? `${n} ${n === 1 ? 'hr' : 'hrs'}` : `${n} 小时`;
     const heroHtml = nextStep ? `<div class="path-hero" id="pathHero">
         <div class="ph-left">
           <div class="ph-label">下一步推荐</div>
           <div class="ph-title">${stepLabel(stats.nextIdx)} · ${nextStep.t}</div>
           <div class="ph-desc">${nextStep.d}</div>
-          <div class="ph-meta">${ico('clock')} 预计 ${nextStep.h} 小时 · 完成后自动进入下一步</div>
+          <div class="ph-meta">${ico('clock')} ${EN ? `Est. ${hr(nextStep.h)} · auto-advances when done` : `预计 ${hr(nextStep.h)} · 完成后自动进入下一步`}</div>
         </div>
         <button class="btn primary big" data-start="${nextStep.id}">继续学习</button>
       </div>` : `<div class="path-hero done-all"><div class="ph-left">
@@ -807,17 +815,22 @@
       const steps = LP.steps.map((st, i) => ({ ...st, idx: i })).filter(st => st.stage === s);
       const done = steps.filter(st => pathProgress[st.id] === 'done').length;
       const stageAllDone = steps.length > 0 && done === steps.length;
+      const stageNumText = `${EN ? 'Stage ' : '阶段'}${STAGE_CN[s] || s}`;
+      const weeksText = ch.weeks
+        ? (EN ? ` · ${ch.weeks} ${ch.weeks == 1 ? 'week' : 'weeks'}` : ` · 共 ${ch.weeks} 周`)
+        : '';
+      const doneSuffix = EN ? 'done' : '已完成';
       stagesHtml += `<div class="path-stage ${sdIdx === stageDefs.length - 1 ? 'stage-last' : ''} ${stageAllDone ? 'stage-linked' : ''} ${stageOpen ? '' : 'stage-collapsed'}" data-stage="${s}">
         <div class="path-stage-head" data-stage-toggle="${s}" role="button" tabindex="0" aria-expanded="${stageOpen}" title="${stageOpen ? '折叠' : '展开'}这一阶段">
           <span class="ps-arrow" aria-hidden="true">${stageOpen ? '▾' : '▸'}</span>
           <span class="ps-badge">${ch.num}</span>
           <span class="ps-title">${ch.title}</span>
-          <span class="ps-weeks">阶段${STAGE_CN[s] || s}${ch.weeks ? ' · 共 ' + ch.weeks + ' 周' : ''}</span>${sd.tag ? `<span class="ps-tag">${sd.tag}</span>` : ''}
+          <span class="ps-weeks">${stageNumText}${weeksText}</span>${sd.tag ? `<span class="ps-tag">${sd.tag}</span>` : ''}
           <div class="ps-bar"><div style="width:${steps.length ? done / steps.length * 100 : 0}%"></div></div>
-          <span class="ps-count ${done === steps.length ? 'all-done' : ''}">${done} / ${steps.length} 已完成</span>
+          <span class="ps-count ${done === steps.length ? 'all-done' : ''}">${done} / ${steps.length} ${doneSuffix}</span>
         </div>
         <div class="path-stage-body">
-        ${sd.note ? `<div class="path-stage-note">${ico('pin')} ${sd.note} <span class="doc-chip" data-goto-step="z01">从阶段 0 开始 →</span></div>` : ''}
+        ${sd.note ? `<div class="path-stage-note">${ico('pin')} ${sd.note} <span class="doc-chip" data-goto-step="z01">${EN ? 'Start from Stage 0 →' : '从阶段 0 开始 →'}</span></div>` : ''}
         <div class="path-steps">`;
       steps.forEach((st, si) => {
         const state = pathProgress[st.id] || 'todo';
@@ -828,7 +841,7 @@
           return d ? `<span class="doc-chip" data-goto="${d.hash}">${d.title || r.split('/')[1]}</span>` : '';
         }).join('');
         const cardChip = st.cards ? `<span class="doc-chip card" data-goto="#/cards/${resolveRef(st.cards).id}">${ico('cards')} ${(resolveRef(st.cards) || {}).title || st.cards.split('/')[1]}</span>` : '';
-        const motionChip = st.motion ? `<span class="doc-chip motion" data-goto="#/motion">${ico('motion')} 原理动画 · 动画学堂入口</span><span class="doc-chip ext" data-url="${MOTION.url}" title="${MOTION.url}">直接打开动画学堂 ↗</span>` : '';
+        const motionChip = st.motion ? `<span class="doc-chip motion" data-goto="#/motion">${ico('motion')} ${EN ? 'Animation Lab · Interactive' : '原理动画 · 动画学堂入口'}</span><span class="doc-chip ext" data-url="${MOTION.url}" title="${MOTION.url}">${EN ? 'Open animation lab ↗' : '直接打开动画学堂 ↗'}</span>` : '';
         const extChip = st.link ? `<span class="doc-chip ext" data-url="${st.link.url}" title="${st.link.url}">📖 ${st.link.name} ↗</span>` : '';
         const isCurrent = !locked && state !== 'done' && (state === 'doing' || stats.nextIdx === st.idx);
         const action = isCurrent ? `<button class="btn small" data-start="${st.id}">${T('继续学习')}</button>` : '';
@@ -839,7 +852,7 @@
             <div class="step-title-row">
               <span class="step-title">${st.t}</span>
               <span class="step-state st-${state}">${state === 'done' ? ico('check') + ' ' : ''}${stateText}</span>
-              <span class="step-hours">${ico('clock')} ${st.h} 小时</span>
+              <span class="step-hours">${ico('clock')} ${hr(st.h)}</span>
             </div>
             <div class="step-desc">${st.d}</div>
             ${(docChips || cardChip || extChip || motionChip) ? `<div class="step-docs">${motionChip}${docChips}${cardChip}${extChip}</div>` : ''}
@@ -850,7 +863,11 @@
       stagesHtml += `</div></div></div>`;
     });
 
-    const progressNote = `${T('共 ')}${stats.total} ${T('步')} · ${T('已完成')} ${stats.done} ${T('步')} · ${T('进行中')} ${stats.doing} ${T('步')} · ${T('剩余约 ')}${stats.hoursLeft} ${T('小时')} · <button class="path-mode-link" id="strictToggle">${pathStrict ? T('严格模式（按顺序解锁）') : T('自由模式（可跳跃学习）')}</button>`;
+    const stepWord = n => (n === 1 ? 'step' : 'steps');
+    const modeBtn = `<button class="path-mode-link" id="strictToggle">${pathStrict ? T('严格模式（按顺序解锁）') : T('自由模式（可跳跃学习）')}</button>`;
+    const progressNote = EN
+      ? `Total ${stats.total} steps · Completed ${stats.done} ${stepWord(stats.done)} · In progress ${stats.doing} ${stepWord(stats.doing)} · ~${stats.hoursLeft} hrs · ${modeBtn}`
+      : `共 ${stats.total} 步 · 已完成 ${stats.done} 步 · 进行中 ${stats.doing} 步 · 剩余约 ${stats.hoursLeft} 小时 · ${modeBtn}`;
 
     main.innerHTML = `<div class="main-inner">
       <div class="path-header">
@@ -1365,7 +1382,7 @@
       const { html } = renderMD(c.a);
       return `<div class="qa-card ${st === 'known' ? 'known' : st === 'review' ? 'review' : ''}" data-card="${c.id}">
         <div class="qa-q" data-q>
-          <span class="qa-qtext">${c.q}</span>
+          <span class="qa-qtext">${inlineCode(c.q)}</span>
           <span class="toggle-hint">点击展开答案 ▾</span>
         </div>
         <div class="qa-a md-body">${html}
@@ -1964,7 +1981,7 @@
       const inQ = (c.q || '').toLowerCase().includes(kw);
       return `<div class="search-result" data-go="cards/${c.docId}" role="link" tabindex="0">
         <div class="sr-chapter">${inQ ? '问题命中' : '答案命中'} · 复习卡片 · ${escapeHtml(chapterLabel(c.chapter))}</div>
-        <div class="sr-title">${escapeHtml(c.q)}</div>
+        <div class="sr-title">${inlineCode(c.q)}</div>
         <div class="sr-snippet">…${snippetOf(mdToText(c.a), q, kw)}…</div>
       </div>`;
     });
