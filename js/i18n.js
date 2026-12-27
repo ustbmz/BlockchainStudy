@@ -28,7 +28,8 @@
     '整体进度：学习路径 50% + 文档 20% + 卡片 15% + 面试题 15%': 'Overall progress: Learning Path 50% + Docs 20% + Cards 15% + Interview 15%',
     '切换深色 / 浅色主题': 'Switch dark / light theme',
     '切换到浅色主题': 'Switch to light theme',
-    '切换到深色科技主题': 'Switch to dark tech theme',
+    '切换到深色主题': 'Switch to dark theme',
+    '切换到深色科技主题': 'Switch to dark theme',
     '收起侧边栏': 'Collapse sidebar',
     '展开侧边栏': 'Expand sidebar',
     '查看学习进度总览、导出或导入进度': 'View progress overview, export or import progress',
@@ -41,6 +42,7 @@
     '切换语言': 'Switch language',
 
     // 侧栏导航
+    '学习中心': 'Home',
     '学习路径': 'Learning Path',
     '原理动画': 'Animation Lab',
     '原理笔记': 'Principle Notes',
@@ -119,8 +121,16 @@
     '■ 已上链 · 已确认': '■ On-chain · Confirmed',
     '已上链 · 已确认': 'On-chain · Confirmed',
 
-    // 首页
-    '零基础从「阶段 0 · 区块链基础」和原理动画开始，再沿学习路径依次学习 Go 后端、Solidity 智能合约、Go-Ethereum 后端实战、合约实战与项目拆解；配合复习卡片和面试题库自测，在工具箱里动手验证。原理笔记按主题沉淀底层原理，随时翻查。': 'Start from scratch with "Stage 0 · Blockchain Basics" and the animation lab, then follow the path through Go backend, Solidity smart contracts, Go-Ethereum backend, contract practice and project breakdown. Self-test with flashcards and the interview bank, and verify hands-on in the toolkit. Principle notes collect underlying concepts by topic for quick reference.',
+    // 首页（方案一刊头横栏）
+    '区块链开发学习中心': 'Blockchain Dev Learning Center',
+    '从一本公开账本': 'Start with a public ledger',
+    '开始学区块链': 'Learn blockchain',
+    '零基础从「阶段 0 · 区块链基础」和原理动画开始，再沿学习路径依次学习 Go 后端、Solidity 智能合约、链上交互与项目拆解。': 'Start from scratch with "Stage 0 · Blockchain Basics" and the animation lab, then follow the path through Go backend, Solidity smart contracts, on-chain interaction and project breakdown.',
+    '六个阶段': 'Six stages',
+    '继续学习 →': 'Continue learning →',
+    '查看学习路径 →': 'View learning path →',
+    '本页目录': 'On this page',
+    '关闭搜索': 'Close search',
     '学习阶段': 'Learning stages',
     '篇文档': 'docs',
     '篇': ' docs',
@@ -226,6 +236,9 @@
     '已标记本文已读 ✅': 'Marked as read ✅',
     '下一篇 →': 'Next →',
     '← 上一篇': '← Previous',
+    '上一篇': 'Previous',
+    '下一篇': 'Next',
+    '阶段步骤': 'Stage steps',
     '← 返回': '← Back',
     '返回 →': 'Back →',
     '原理笔记 · ': 'Principle notes · ',
@@ -427,9 +440,7 @@
     setAttr('input[placeholder]', 'placeholder');
     // 品牌名、侧栏按钮等固定文本节点
     var map = {
-      '.brand-copy > span': 'Consensus Notes',
-      '#progressBtn': 'Progress',
-      '#resetBtn': 'Reset progress'
+      '.brand b': 'Consensus Notes'
     };
     Object.keys(map).forEach(function (sel) {
       var el = document.querySelector(sel);
