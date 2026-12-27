@@ -565,7 +565,7 @@
   function route() {
     stopHeroChain(); // 离开首页时停止首页动画
     main.onscroll = null; // 清除上一页可能残留的目录滚动监听
-    main.classList.remove('has-doc-toc', 'iq-active');
+    main.classList.remove('has-doc-toc', 'iq-active', 'is-principle');
     const hash = location.hash || '#/home';
     const m = hash.match(/^#\/(doc|cards)\/(.+)$/);
     if (hash === '#/home' || hash === '') { currentDocId = null; renderHome(); }
@@ -772,17 +772,6 @@
 
   function renderPath() {
     const stats = pathStats();
-    const circ = 2 * Math.PI * 30;
-    const ring = `<svg class="ring" width="76" height="76" viewBox="0 0 76 76">
-      <circle cx="38" cy="38" r="30" fill="none" style="stroke:var(--bg-hover)" stroke-width="7"/>
-      <circle cx="38" cy="38" r="30" fill="none" stroke="url(#ringGrad)" stroke-width="7" stroke-linecap="round"
-        stroke-dasharray="${circ}" stroke-dashoffset="${circ * (1 - stats.pct / 100)}" transform="rotate(-90 38 38)"/>
-      <defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" style="stop-color:var(--accent)"/><stop offset="100%" style="stop-color:var(--accent-2)"/>
-      </linearGradient></defs>
-      <text x="38" y="43" text-anchor="middle" font-size="15" font-weight="700" style="fill:var(--text)">${stats.pct}%</text>
-    </svg>`;
-
     const nextStep = LP.steps[stats.nextIdx];
     const heroHtml = nextStep ? `<div class="path-hero" id="pathHero">
         <div class="ph-left">
@@ -841,19 +830,15 @@
         const cardChip = st.cards ? `<span class="doc-chip card" data-goto="#/cards/${resolveRef(st.cards).id}">${ico('cards')} ${(resolveRef(st.cards) || {}).title || st.cards.split('/')[1]}</span>` : '';
         const motionChip = st.motion ? `<span class="doc-chip motion" data-goto="#/motion">${ico('motion')} 原理动画 · 动画学堂入口</span><span class="doc-chip ext" data-url="${MOTION.url}" title="${MOTION.url}">直接打开动画学堂 ↗</span>` : '';
         const extChip = st.link ? `<span class="doc-chip ext" data-url="${st.link.url}" title="${st.link.url}">📖 ${st.link.name} ↗</span>` : '';
-        const action = locked
-          ? `<button class="btn small" disabled>🔒 待解锁</button>`
-          : state === 'done'
-            ? `<button class="btn small done-state" data-reset="${st.id}">${ico('check')} 已完成</button>`
-            : state === 'doing'
-              ? `<button class="btn small primary" data-done="${st.id}">标记完成</button>`
-              : `<button class="btn small" data-start="${st.id}">开始学习</button>`;
-        stagesHtml += `<div class="path-step ${state} ${locked ? 'locked' : ''} ${isLastInStage ? 'chain-last' : ''} ${state === 'done' ? 'chain-linked' : ''} ${justConfirmedStep === st.id ? 'just-confirmed' : ''}" id="step-${st.id}">
+        const isCurrent = !locked && state !== 'done' && (state === 'doing' || stats.nextIdx === st.idx);
+        const action = isCurrent ? `<button class="btn small" data-start="${st.id}">${T('继续学习')}</button>` : '';
+        const stateText = state === 'done' ? T('已完成') : locked ? T('待解锁') : state === 'doing' ? T('进行中') : T('未开始');
+        stagesHtml += `<div class="path-step ${state} ${locked ? 'locked' : ''} ${isLastInStage ? 'chain-last' : ''} ${state === 'done' ? 'chain-linked' : ''} ${justConfirmedStep === st.id ? 'just-confirmed' : ''}" id="step-${st.id}" data-step-go="${st.id}" role="link" tabindex="0">
           <div class="step-block" title="${stepLabel(st.idx)}"><span class="sb-num">${String(st.idx + 1).padStart(2, '0')}</span></div>
           <div class="step-body">
             <div class="step-title-row">
               <span class="step-title">${st.t}</span>
-              <span class="step-state st-${state}">${state === 'done' ? ico('check') + ' 已上链 · 已确认' : state === 'doing' ? '进行中' : '未开始'}</span>
+              <span class="step-state st-${state}">${state === 'done' ? ico('check') + ' ' : ''}${stateText}</span>
               <span class="step-hours">${ico('clock')} ${st.h} 小时</span>
             </div>
             <div class="step-desc">${st.d}</div>
@@ -865,28 +850,24 @@
       stagesHtml += `</div></div></div>`;
     });
 
+    const progressNote = `${T('共 ')}${stats.total} ${T('步')} · ${T('已完成')} ${stats.done} ${T('步')} · ${T('进行中')} ${stats.doing} ${T('步')} · ${T('剩余约 ')}${stats.hoursLeft} ${T('小时')} · <button class="path-mode-link" id="strictToggle">${pathStrict ? T('严格模式（按顺序解锁）') : T('自由模式（可跳跃学习）')}</button>`;
+
     main.innerHTML = `<div class="main-inner">
       <div class="path-header">
         <div class="path-header-left">
-          <h1>${ico('path')}学习路径</h1>
+          <h1><span>${T('学习路径')}</span><span class="path-progress-note">${progressNote}</span></h1>
           <p>跟着路线一步一步走：每一步都有目标、学习资料和预计时长。完成一步，自动推荐下一步。</p>
         </div>
-        ${ring}
       </div>
-      <div class="path-stats">
-        <span class="stat-pill">${ico('pin')} 共 <b>${stats.total}</b> 步</span>
-        <span class="stat-pill">${ico('check')} 已完成 <b>${stats.done}</b> 步</span>
-        <span class="stat-pill">${ico('refresh')} 进行中 <b>${stats.doing}</b> 步</span>
-        <span class="stat-pill">${ico('clock')} 剩余约 <b>${stats.hoursLeft}</b> 小时</span>
-        <button class="btn small" id="strictToggle">${pathStrict ? `${ico('lock')} 严格模式已开启（按顺序解锁）` : `${ico('unlock')} 自由模式（可跳跃学习）`}</button>
-      </div>
-      <div class="path-legend"><span>每个步骤是一个「区块」，按顺序连成一条链</span><span><b>■</b> 已上链 · 已确认</span></div>
       ${heroHtml}
       ${stagesHtml}
     </div>`;
 
-    main.querySelectorAll('[data-start]').forEach(el => el.onclick = () => {
-      const id = el.dataset.start;
+    // 整行可点进入步骤；锁定步骤在严格模式下先提示
+    const startStep = id => {
+      const idx = LP.steps.findIndex(s => s.id === id);
+      if (idx < 0) return;
+      if (stepLocked(idx)) { toast(T('先完成前一步，再解锁这一步')); return; }
       if (pathProgress[id] !== 'done') { pathProgress[id] = 'doing'; savePath(); }
       const target = stepTargetHash(id);
       if (target) {
@@ -897,6 +878,17 @@
         const el2 = document.getElementById('step-' + id);
         if (el2) el2.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
+    };
+    main.querySelectorAll('[data-start]').forEach(el => el.onclick = e => {
+      e.stopPropagation();
+      startStep(el.dataset.start);
+    });
+    main.querySelectorAll('[data-step-go]').forEach(el => {
+      el.onclick = e => {
+        if (e.target.closest('[data-goto], [data-url], [data-goto-step], button, a')) return;
+        startStep(el.dataset.stepGo);
+      };
+      el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startStep(el.dataset.stepGo); } };
     });
     main.querySelectorAll('[data-goto-step]').forEach(el => el.onclick = () => {
       const e2 = document.getElementById('step-' + el.dataset.gotoStep);
@@ -1003,7 +995,7 @@
         <div class="stage-num">${ch.num || String(ci).padStart(2, '0')}</div>
         <div class="stage-name">${ch.title}</div>
         <div class="stage-desc">${ch.summary}</div>
-        <div class="stage-count"><span class="stage-state">${done ? CHECK : ''}</span><span>${stageSteps.length} 步</span></div>
+        <div class="stage-count"><span class="stage-state">${done ? CHECK : ''}</span><span>${stageSteps.length} ${T('步')}</span></div>
       </div>`;
     }).join('');
 
@@ -1019,10 +1011,10 @@
         ${stagesHtml}
       </section>
       <div class="home-foot">
-        <span>${totalDocs} 篇文档</span>
-        <span>${C.meta.cardCount} 张卡片</span>
-        <span>${iqCount} 道面试题</span>
-        <span>更新于 ${C.meta.builtAt}</span>
+        <span>${totalDocs} ${T('篇文档')}</span>
+        <span>${C.meta.cardCount} ${T('张卡片')}</span>
+        <span>${iqCount} ${T('道面试题')}</span>
+        <span>${T('更新于 ')}${C.meta.builtAt}</span>
       </div>
     </div>`;
 
@@ -1265,6 +1257,7 @@
       ${tocFloat}
     </div>`;
     bindPathBars();
+    main.classList.toggle('is-principle', isPrinciple);
     if (tocFloat) main.classList.add('has-doc-toc');
 
     const markBtn = document.getElementById('markBtn');
@@ -1359,15 +1352,20 @@
   function renderCards(d) {
     const cards = C.cards.filter(c => c.docId === d.id);
     const known = cards.filter(c => cardProgress[c.id] === 'known').length;
-    const groups = [...new Set(cards.map(c => c.group).filter(Boolean))];
-
-    let listHtml = cards.map((c, i) => {
+    // 按分组名归拢：分组名单独成组标题，题干自带的编号原样保留，不再额外加序号
+    const groups = [];
+    cards.forEach(c => {
+      const name = c.group || '';
+      let last = groups[groups.length - 1];
+      if (!last || last.name !== name) { last = { name, cards: [] }; groups.push(last); }
+      last.cards.push(c);
+    });
+    const cardHtml = c => {
       const st = cardProgress[c.id];
       const { html } = renderMD(c.a);
       return `<div class="qa-card ${st === 'known' ? 'known' : st === 'review' ? 'review' : ''}" data-card="${c.id}">
         <div class="qa-q" data-q>
-          <span class="q-num">${i + 1}</span>
-          <span>${c.group ? `<span class="card-group-tag">${c.group}</span>` : ''}${c.q}</span>
+          <span class="qa-qtext">${c.q}</span>
           <span class="toggle-hint">点击展开答案 ▾</span>
         </div>
         <div class="qa-a md-body">${html}
@@ -1378,7 +1376,11 @@
           </div>
         </div>
       </div>`;
-    }).join('');
+    };
+    const listHtml = groups.map(g => `<section class="cards-group">
+        ${g.name ? `<div class="cards-group-head"><h2>${escapeHtml(g.name)}</h2><span>${g.cards.length}${T(' 张')}</span></div>` : ''}
+        ${g.cards.map(cardHtml).join('')}
+      </section>`).join('');
 
     return `<div class="cards-toolbar">
         <span class="cards-progress">共 <b>${cards.length}</b> 张卡片 · 已掌握 <b>${known}</b> 张 · 点击问题展开答案，自测后标记掌握情况</span>
@@ -1437,25 +1439,25 @@
   // ---------- 面试中心 ----------
   const IQ = window.__INTERVIEW__ || { categories: [], questions: [] };
   const IQ_BY_ID = {};
-  const IQ_NO = {};
-  IQ.questions.forEach((q, i) => { IQ_BY_ID[q.id] = q; IQ_NO[q.id] = i + 1; });
+  IQ.questions.forEach(q => { IQ_BY_ID[q.id] = q; });
+  const IQ_NUM = q => String(q.no).padStart(2, '0');
 
   // 「原理讲解」：按题号关联原理笔记里的详细版讲解（双版本的详细版）
   const PRINCIPLE_DETAIL = window.__PRINCIPLE_DETAIL__ || {};
   function principleFor(q) { return PRINCIPLE_DETAIL[String(q.no)] || null; }
   // 标题上的「有原理讲解」小徽章（折叠状态也能一眼看出）
-  function principleFlag(q) { return principleFor(q) ? '<span class="iq-pflag" title="这题有原理讲解，展开后可看透">📖 原理</span>' : ''; }
-  // 生成可折叠的原理讲解区块（有详细版才返回）
+  function principleFlag(q) { return principleFor(q) ? '<span class="iq-pflag" title="这题有原理讲解，展开后可看透">原理</span>' : ''; }
+  // 生成可折叠的原理讲解区块（有详细版才返回；收起时不露来源）
   function principleBlock(q) {
     const d = principleFor(q);
     if (!d) return '';
     return `<div class="iq-principle">
       <button class="iq-principle-toggle" data-principle-toggle>
-        ${ico('book')} <span>原理讲解 · 展开看透</span>
+        <span>${T('原理讲解')}</span>
         <span class="iq-principle-arrow">▾</span>
       </button>
-      <div class="iq-principle-src">来自《${escapeHtml(d.source)}》</div>
       <div class="iq-principle-body" data-principle-body hidden>
+        <div class="iq-principle-src">来自《${escapeHtml(d.source)}》</div>
         <div class="iq-principle-pr">关联原理：${escapeHtml(d.principle)}</div>
         <div class="md-body">${renderMD(d.detail).html}</div>
       </div>
@@ -1472,7 +1474,7 @@
         body.hidden = !open;
         box.classList.toggle('open', open);
         btn.querySelector('.iq-principle-arrow').textContent = open ? '▴' : '▾';
-        btn.querySelector('span').textContent = open ? '原理讲解 · 收起' : T('原理讲解 · 展开看透');
+        btn.querySelector('span').textContent = open ? T('原理讲解 · 收起') : T('原理讲解');
       };
     });
   }
@@ -1514,36 +1516,30 @@
     const st = iqProgress[q.id] || 'todo';
     const stTag = st === 'known' ? '<span class="iq-st known">已掌握</span>'
       : st === 'review' ? '<span class="iq-st review">待复习</span>' : '';
-    const hotTag = q.hot === 2 ? '<span class="iq-hot hot-2">🔥 必问</span>'
-      : q.hot === 1 ? '<span class="iq-hot hot-1">⭐ 高频</span>' : '';
-    return `<div class="iq-card ${st} ${q.hot ? 'hot-' + q.hot : ''}" data-qid="${q.id}">
+    return `<div class="iq-card ${st}" data-qid="${q.id}">
       <div class="iq-q" data-toggle="1">
-        <span class="iq-num">${IQ_NO[q.id]}</span>
-        <span class="iq-qtext">${hotTag}${escapeHtml(q.q)}${principleFlag(q)}</span>
-        <span class="iq-badges">
-          ${iqLevelTag(q)}${stTag}
-        </span>
+        <span class="iq-num">${IQ_NUM(q)}</span>
+        <span class="iq-qtext">${escapeHtml(q.q)}${principleFlag(q)}</span>
+        <span class="iq-badges">${iqLevelTag(q)}${stTag}</span>
         <span class="iq-hint">展开 ▾</span>
       </div>
       <div class="iq-a"></div>
     </div>`;
   }
+  // 题库原文以 > 开头，作为正文渲染时不显示成引用块
+  const answerMD = a => String(a || '').replace(/^>\s?/gm, '');
 
   function iqExpandCard(card) {
     const q = IQ_BY_ID[card.dataset.qid];
     if (!q) return;
     const aEl = card.querySelector('.iq-a');
     if (!aEl.dataset.rendered) {
-      const { html } = renderMD(q.a);
-      const tagsHtml = q.tags && q.tags.length
-        ? `<div class="iq-tags">${q.tags.map(t => `<span class="iq-tag">${escapeHtml(t)}</span>`).join('')}</div>`
-        : '';
-      aEl.innerHTML = `${tagsHtml}
-        ${html}
+      const { html } = renderMD(answerMD(q.a));
+      aEl.innerHTML = `${html}
         ${principleBlock(q)}
         <div class="iq-actions">
-          <button class="btn small" data-set="known">${ico('check')} 已掌握</button>
-          <button class="btn small" data-set="review">${ico('refresh')} 再看</button>
+          <button class="btn small" data-set="known">已掌握</button>
+          <button class="btn small" data-set="review">再看</button>
           <button class="btn small" data-set="clear">清除</button>
         </div>`;
       aEl.dataset.rendered = '1';
@@ -1577,13 +1573,23 @@
   function iqSetState(qid, v) {
     if (v === 'clear') delete iqProgress[qid]; else iqProgress[qid] = v;
     saveIQ();
+    refreshIQCounts();
+  }
+
+  // 标记掌握度后就地刷新统计数字、右侧专题目录计数与各分组进度，不重绘整页
+  function refreshIQCounts() {
     const s = iqStats();
-    const el = document.getElementById('iqProgressText');
-    if (el) el.innerHTML = `已掌握 <b>${s.known}</b> / ${s.total} 道 · 待复习 <b>${s.review}</b> 道`;
-    const bar = document.getElementById('iqProgressBar');
-    if (bar) bar.style.width = s.pct + '%';
-    const pctEl = document.querySelector('.iq-big-num');
-    if (pctEl) pctEl.innerHTML = s.pct + '<span>%</span>';
+    const set = (sel, val) => { const el = main.querySelector(sel); if (el) el.textContent = val; };
+    set('[data-iq-stat="total"]', s.total);
+    set('[data-iq-stat="known"]', s.known);
+    set('[data-iq-stat="review"]', s.review);
+    set('[data-iq-stat="todo"]', s.todo);
+    IQ.categories.forEach(c => {
+      const qs = IQ.questions.filter(q => q.cat === c.id);
+      const kn = qs.filter(q => iqProgress[q.id] === 'known').length;
+      set(`[data-iq-catcount="${c.id}"]`, `${kn}/${qs.length}`);
+      main.querySelectorAll(`[data-iq-group="${c.id}"]`).forEach(el => { el.textContent = `${kn} / ${qs.length}`; });
+    });
   }
 
   function focusIQCard(qid) {
@@ -1603,52 +1609,52 @@
     iqComposing = false;
     main.classList.add('iq-active');
     const s = iqStats();
-    // 各专题掌握进度（看板用）
-    const catStats = IQ.categories.map(c => {
+    // 右侧专题目录：编号 + 专题名 + 已掌握/总数
+    const catStats = IQ.categories.map((c, ci) => {
       const qs = IQ.questions.filter(q => q.cat === c.id);
       const kn = qs.filter(q => iqProgress[q.id] === 'known').length;
-      return { id: c.id, name: c.name, total: qs.length, known: kn, pct: qs.length ? Math.round(kn / qs.length * 100) : 0 };
+      return { id: c.id, name: c.name, num: String(ci + 1).padStart(2, '0'), total: qs.length, known: kn };
     });
     const stChips = [['all', T('全部')], ['todo', T('未掌握')], ['known', T('已掌握')], ['review', T('待复习')]]
       .map(([v, l]) => `<button class="iq-chip sm ${iqFilter.state === v ? 'active' : ''}" data-st="${v}">${l}</button>`).join('');
 
     main.innerHTML = `<div class="main-inner iq-wrap">
-      <div class="iq-dash">
-        <div class="iq-dash-top">
-          <div class="iq-dash-intro">
-            <h1>${ico('quiz')}面试中心</h1>
-            <p>交易系统面试 ${s.total} 问 · ${IQ.categories.length} 个专题。先自己开口答，再展开对照；掌握度记在本地。</p>
+      <div class="iq-page">
+        <div class="iq-head">
+          <div class="iq-head-left">
+            <h1>${T('面试中心')}</h1>
+            <p>${T('交易系统面试 ')}${s.total}${T(' 问，按 ')}${IQ.categories.length}${T(' 个专题排列。先自己开口答，再展开对照。掌握度记在本地。')}</p>
+            <div class="iq-stat-line"><b data-iq-stat="total">${s.total}</b> ${T('题')} <span class="sep">·</span> ${T('已掌握')} <b class="known" data-iq-stat="known">${s.known}</b> <span class="sep">·</span> ${T('待复习')} <b class="review" data-iq-stat="review">${s.review}</b> <span class="sep">·</span> ${T('未开始')} <b data-iq-stat="todo">${s.todo}</b></div>
           </div>
+          <button class="btn small" id="iqMockBtn">${T('模拟面试 · 10 题')}</button>
         </div>
-        <div class="iq-stat-line"><b>${s.total}</b> 题 <span class="sep">·</span> 已掌握 <b class="known">${s.known}</b> <span class="sep">·</span> 待复习 <b class="review">${s.review}</b> <span class="sep">·</span> 未开始 <b>${s.todo}</b></div>
-        <div class="iq-catgrid">
-          ${catStats.map(c => `<button class="iq-catstat ${iqFilter.cat === c.id ? 'active' : ''}" data-cat="${c.id}" title="筛选：${c.name}">
-            <div class="iq-catstat-top"><span class="iq-dot" style="background:${IQ_COLORS[c.id] || '#57606a'}"></span><span class="iq-catstat-name">${c.name}</span><span class="iq-catstat-n">${c.known}/${c.total}</span></div>
-            <div class="iq-catstat-bar"><i style="width:${c.pct}%;background:${IQ_COLORS[c.id] || '#57606a'}"></i></div>
-          </button>`).join('')}
-        </div>
-      </div>
 
-      <div class="iq-toolbar">
-        <div class="iq-toolbar-2">
+        <div class="iq-toolbar">
           <div class="iq-chip-row">${stChips}</div>
-          <span style="flex:1"></span>
-          <input class="iq-search" id="iqSearch" type="text" placeholder="搜题目 / 标签…" value="${escapeHtml(iqFilter.kw)}">
-          <button class="btn small primary" id="iqMockBtn">🎲 模拟面试</button>
+          <span class="spacer" style="flex:1"></span>
+          <input class="iq-search" id="iqSearch" type="text" placeholder="${T('在题目里搜索')}" value="${escapeHtml(iqFilter.kw)}">
         </div>
-      </div>
 
-      <div id="iqList"></div>
+        <div id="iqList"></div>
+
+        <aside class="iq-aside">
+          <div class="aside-title">${T('专题')}</div>
+          <div class="iq-cat-list">
+            <button class="iq-cat-item ${iqFilter.cat === 'all' ? 'active' : ''}" data-cat="all">
+              <span class="iq-cat-num"></span><span class="iq-cat-name">${T('全部专题')}</span><span class="iq-cat-count">${s.total}</span>
+            </button>
+            ${catStats.map(c => `<button class="iq-cat-item ${iqFilter.cat === c.id ? 'active' : ''}" data-cat="${c.id}">
+              <span class="iq-cat-num">${c.num}</span><span class="iq-cat-name">${c.name}</span><span class="iq-cat-count" data-iq-catcount="${c.id}">${c.known}/${c.total}</span>
+            </button>`).join('')}
+          </div>
+        </aside>
+      </div>
     </div>`;
 
     renderIQList();
 
     main.querySelectorAll('[data-cat]').forEach(el => {
-      el.onclick = () => {
-        // 点已选中的专题则取消筛选，恢复全部（替代原来的「全部」按钮）
-        iqFilter.cat = (iqFilter.cat === el.dataset.cat) ? 'all' : el.dataset.cat;
-        renderInterview();
-      };
+      el.onclick = () => { iqFilter.cat = el.dataset.cat; renderInterview(); };
     });
     main.querySelectorAll('[data-st]').forEach(el => {
       el.onclick = () => { iqFilter.state = el.dataset.st; renderInterview(); };
@@ -1684,7 +1690,13 @@
     const hasFilter = iqFilter.cat !== 'all' || iqFilter.state !== 'all' || !!iqFilter.kw;
     const clearBtn = hasFilter ? '<button class="btn small" id="iqClearFilter">清除筛选</button>' : '';
     if (!list.length) {
-      box.innerHTML = `<div class="iq-empty">没有匹配的题目 🤷 试试换个关键词 ${clearBtn}</div>`;
+      const stateMsg = {
+        todo: '还没有标为未掌握的题目',
+        known: '还没有标为已掌握的题目',
+        review: '还没有标为待复习的题目',
+      }[iqFilter.state] || '没有匹配的题目';
+      const msg = iqFilter.kw ? '没有找到包含该关键词的题目' : stateMsg;
+      box.innerHTML = `<div class="iq-empty">${T(msg)}${clearBtn}</div>`;
     } else {
       const byCat = {};
       list.forEach(q => { (byCat[q.cat] = byCat[q.cat] || []).push(q); });
@@ -1694,21 +1706,19 @@
         const known = qs.filter(q => iqProgress[q.id] === 'known').length;
         return `<section class="iq-group">
           <div class="iq-group-head">
-            <span class="iq-dot" style="background:${IQ_COLORS[c.id] || '#57606a'}"></span>
             <h2>${c.name}</h2>
-            <span class="iq-group-desc">${escapeHtml(c.desc)}</span>
-            <span class="iq-group-count">${known} / ${qs.length}</span>
+            <span class="iq-group-count" data-iq-group="${c.id}">${known} / ${qs.length}</span>
           </div>
           <div class="iq-list">${qs.map(iqCardHtml).join('')}</div>
         </section>`;
       }).join('');
 
       box.innerHTML = `<div class="iq-list-head">
-          <span>共 <b>${list.length}</b> 道题</span>
+          <span>共 <b>${list.length}</b> ${T('道题')}</span>
           ${clearBtn}
-          <span style="flex:1"></span>
-          <button class="btn small" id="iqExpandAll">展开可见</button>
-          <button class="btn small" id="iqCollapseAll">全部收起</button>
+          <span class="spacer"></span>
+          <button class="btn small" id="iqExpandAll">${T('展开全部')}</button>
+          <button class="btn small" id="iqCollapseAll">${T('全部收起')}</button>
         </div>${groups}`;
     }
 
@@ -1728,7 +1738,7 @@
     });
     document.getElementById('iqExpandAll').onclick = () => {
       box.querySelectorAll('.iq-card').forEach(iqExpandCard);
-      toast('已展开，慢慢看 👀');
+      toast(T('已展开全部题目'));
     };
     document.getElementById('iqCollapseAll').onclick = () => {
       box.querySelectorAll('.iq-card').forEach(iqCollapseCard);
@@ -1758,7 +1768,10 @@
     const wrong = shuffled.filter(q => iqProgress[q.id] === 'review');
     const rest = shuffled.filter(q => iqProgress[q.id] !== 'review');
     const list = wrong.slice(0, n).concat(rest.slice(0, Math.max(0, n - wrong.length)));
-    iqSession = { list, idx: 0, revealed: false, known: 0, review: 0,
+    const cat = IQ.categories.find(c => c.id === iqFilter.cat);
+    const scope = iqFilter.kw ? T('当前筛选')
+      : (iqFilter.cat !== 'all' ? T('当前专题：') + cat.name : T('全部题目'));
+    iqSession = { list, idx: 0, revealed: false, known: 0, review: 0, scope,
       startTs: Date.now(), qTs: Date.now(), times: [], wrongFirst: wrong.length };
     openMock();
   }
@@ -1797,23 +1810,23 @@
       const avg = answered ? elapsed / answered : 0;
       clearInterval(mockTimerInt);
       el.innerHTML = `<div class="iqm-inner iqm-done">
-        <div class="iqm-done-emoji">${score >= 80 ? '🎉' : score >= 50 ? '💪' : '📚'}</div>
-        <h2>本轮 ${total} 题完成</h2>
+        <h2>${T('本轮 ')}${total}${T(' 题完成')}</h2>
+        <div class="iqm-scope">${T('范围：')}${s.scope}</div>
         <div class="iqm-score">${score}<span>%</span></div>
         <div class="iqm-done-row">
-          <span class="stat-pill">${ico('check')} 会了 <b>${s.known}</b></span>
-          <span class="stat-pill">${ico('refresh')} 要复习 <b>${s.review}</b></span>
-          <span class="stat-pill">⏭ 跳过 <b>${total - s.known - s.review}</b></span>
+          <span class="stat-pill">${ico('check')} ${T('会了 ')}<b>${s.known}</b></span>
+          <span class="stat-pill">${ico('refresh')} ${T('要复习 ')}<b>${s.review}</b></span>
+          <span class="stat-pill">${T('跳过 ')}<b>${total - s.known - s.review}</b></span>
         </div>
         <div class="iqm-done-row iqm-time-row">
-          <span class="stat-pill">${ico('clock')} 总用时 <b>${fmtMs(elapsed)}</b></span>
-          <span class="stat-pill">平均每题 <b>${fmtMs(avg)}</b></span>
-          ${s.wrongFirst ? `<span class="stat-pill">${ico('path')} 优先复考错题 <b>${Math.min(s.wrongFirst, total)}</b> 道</span>` : ''}
+          <span class="stat-pill">${ico('clock')} ${T('总用时 ')}<b>${fmtMs(elapsed)}</b></span>
+          <span class="stat-pill">${T('平均每题 ')}<b>${fmtMs(avg)}</b></span>
+          ${s.wrongFirst ? `<span class="stat-pill">${ico('path')} ${T('优先复考错题 ')}<b>${Math.min(s.wrongFirst, total)}</b> ${T('道')}</span>` : ''}
         </div>
-        <p class="iqm-done-tip">${score >= 80 ? '状态不错，可以挑战更难的题或者去复习项目拆解。' : score >= 50 ? '基本掌握，把「要复习」的那几道再刷一遍。' : '别急，先回到对应章节把笔记读一遍再来。'}</p>
+        <p class="iqm-done-tip">${score >= 80 ? T('状态不错，可以挑战更难的题或者去复习项目拆解。') : score >= 50 ? T('基本掌握，把「要复习」的那几道再刷一遍。') : T('别急，先回到对应章节把笔记读一遍再来。')}</p>
         <div class="iqm-done-btns">
-          <button class="btn primary" data-mock="again">再来一轮</button>
-          <button class="btn" data-mock="close">返回题库</button>
+          <button class="btn primary" data-mock="again">${T('再来一轮')}</button>
+          <button class="btn" data-mock="close">${T('返回题库')}</button>
         </div>
       </div>`;
       el.querySelector('[data-mock="again"]').onclick = () => startMock(s.list.length >= 10 ? 10 : s.list.length);
@@ -1825,33 +1838,30 @@
     const st = iqProgress[q.id] || 'todo';
     el.innerHTML = `<div class="iqm-inner">
       <div class="iqm-head">
-        <span class="iqm-progress">第 <b>${s.idx + 1}</b> / ${s.list.length} 题</span>
+        <span class="iqm-progress">${T('第 ')}<b>${s.idx + 1}</b> / ${s.list.length} ${T('题')}</span>
         <div class="iqm-bar"><div style="width:${s.idx / s.list.length * 100}%"></div></div>
         <span class="iqm-timer" id="iqmTimer">${ico('clock')} ${fmtMs(Date.now() - s.startTs)}</span>
-        ${st === 'known' ? '<span class="iqm-flag">已掌握</span>' : st === 'review' ? '<span class="iqm-flag review">待复习</span>' : ''}
-        <button class="iqm-close" data-mock="close" title="退出（Esc）">✕</button>
+        ${st === 'known' ? `<span class="iqm-flag">${T('已掌握')}</span>` : st === 'review' ? `<span class="iqm-flag review">${T('待复习')}</span>` : ''}
+        <button class="iqm-close" data-mock="close" title="${T('退出（Esc）')}">✕</button>
       </div>
       <div class="iqm-body">
         <div class="iqm-meta">
-          <span class="iq-dot" style="background:${IQ_COLORS[q.cat] || '#57606a'}"></span>
-          <span>${q.catName}</span>
+          <span class="iqm-scope">${T('范围：')}${s.scope}</span>
           ${iqLevelTag(q)}
-          ${q.hot === 2 ? '<span class="iq-hot hot-2">🔥 必问</span>' : q.hot === 1 ? '<span class="iq-hot hot-1">⭐ 高频</span>' : ''}
-          ${q.tags.slice(0, 3).map(t => `<span class="iq-tag">${escapeHtml(t)}</span>`).join('')}
         </div>
         <h2 class="iqm-q">${escapeHtml(q.q)}${principleFlag(q)}</h2>
         ${s.revealed
-          ? `<div class="iqm-a">${renderMD(q.a).html}${principleBlock(q)}</div>`
-          : `<div class="iqm-tip">先在脑子里过一遍答案，能讲出 70% 就算过。再点「显示答案」对照。</div>`}
+          ? `<div class="iqm-a">${renderMD(answerMD(q.a)).html}${principleBlock(q)}</div>`
+          : `<div class="iqm-tip">${T('先在脑子里过一遍答案，能讲出 70% 就算过。再点「显示答案」对照。')}</div>`}
       </div>
       <div class="iqm-foot">
         ${s.revealed
-          ? `<button class="btn small" data-mock="known">${ico('check')} 会了</button>
-             <button class="btn small" data-mock="review">${ico('refresh')} 要复习</button>
+          ? `<button class="btn small" data-mock="known">${ico('check')} ${T('会了')}</button>
+             <button class="btn small" data-mock="review">${ico('refresh')} ${T('要复习')}</button>
              <span style="flex:1"></span>
-             <button class="btn primary" data-mock="next">下一题 →</button>`
-          : `<button class="btn primary big" data-mock="reveal">显示答案（空格）</button>
-             <button class="btn small" data-mock="skip">跳过</button>`}
+             <button class="btn primary" data-mock="next">${T('下一题 →')}</button>`
+          : `<button class="btn primary big" data-mock="reveal">${T('显示答案（空格）')}</button>
+             <button class="btn small" data-mock="skip">${T('跳过')}</button>`}
       </div>
     </div>`;
 
@@ -1907,10 +1917,22 @@
   }
   function mdToText(md) {
     return String(md || '')
-      .replace(/```[sS]*?```/g, m => m.replace(/```w*/g, ' '))
+      .replace(/```[\s\S]*?```/g, m => ' ' + m.replace(/```[\w-]*/g, ' ').replace(/\n/g, ' ') + ' ')
+      .replace(/`([^`]*)`/g, '$1')
       .replace(/<[^>]+>/g, ' ')
-      .replace(/[#>*_`|[]()]/g, ' ')
-      .replace(/\s+/g,' ');
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+      .replace(/^\s{0,3}>\s?/gm, '')
+      .replace(/^\s{0,3}([-*+]|\d+\.)\s+/gm, '')
+      .replace(/(\*\*|__)(.*?)\1/g, '$2')
+      .replace(/(\*|_)([^*_\n]+)\1/g, '$2')
+      .replace(/~~(.*?)~~/g, '$1')
+      .replace(/^\s*\|?[\s:|-]+\|?\s*$/gm, ' ')
+      .replace(/\|/g, ' ')
+      .replace(/\\([\\`*_{}\[\]()#+\-.!>])/g, '$1')
+      .replace(/\s+/g, ' ')
+      .trim();
   }
   function snippetOf(text, q, kw) {
     const idx = text.toLowerCase().indexOf(kw);
@@ -1925,9 +1947,10 @@
     const docResults = [];
     C.searchIndex.forEach(d => {
       const inTitle = d.title.toLowerCase().includes(kw);
-      const idx = d.text.toLowerCase().indexOf(kw);
+      const text = mdToText(d.text);
+      const idx = text.toLowerCase().indexOf(kw);
       if (inTitle || idx >= 0) {
-        const snippet = idx >= 0 ? d.text.slice(Math.max(0, idx - 60), idx + 100).replace(/\s+/g,' ') : d.text.slice(0, 120).replace(/\s+/g,' ');
+        const snippet = idx >= 0 ? text.slice(Math.max(0, idx - 60), idx + 100) : text.slice(0, 120);
         const safe = escapeHtml(snippet).replace(new RegExp(escapeReg(escapeHtml(q)), 'gi'), m => `<mark>${m}</mark>`);
         docResults.push({ html: `<div class="search-result" data-go="doc/${d.id}" role="link" tabindex="0">
         <div class="sr-chapter">${inTitle ? '标题命中' : '内容命中'} · ${escapeHtml(chapterLabel(d.chapter))}</div>
@@ -1950,7 +1973,7 @@
       const inQ = (x.q || '').toLowerCase().includes(kw);
       return `<div class="search-result" data-iq-jump="${x.id}" role="link" tabindex="0">
         <div class="sr-chapter">${inQ ? '题目命中' : '答案命中'} · 面试中心 · ${escapeHtml(x.catName || '')}</div>
-        <div class="sr-title">${IQ_NO[x.id]}. ${escapeHtml(x.q)}</div>
+        <div class="sr-title">${IQ_NUM(x)}. ${escapeHtml(x.q)}</div>
         <div class="sr-snippet">…${snippetOf(mdToText(x.a), q, kw)}…</div>
       </div>`;
     });
@@ -1962,7 +1985,7 @@
       ${section('文档', docResults.map(r => r.html))}
       ${section('复习卡片', cardResults)}
       ${section('面试题', iqResults)}
-      ${total ? '' : '<p>没有找到相关内容 🤷</p>'}
+      ${total ? '' : '<p>没有找到相关内容</p>'}
     </div>`;
     main.querySelectorAll('[data-go]').forEach(el => {
       el.onclick = () => { location.hash = '#/' + el.dataset.go; };

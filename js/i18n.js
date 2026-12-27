@@ -294,6 +294,34 @@
     '展开可见': 'Expand visible',
     '已展开，慢慢看 👀': 'Expanded, take your time 👀',
     '当前筛选下没有题目': 'No questions under current filters',
+    // 方案一更新（12 节面试中心 / 13 节其他页面）
+    '进度': 'Progress',
+    '题': 'questions',
+    '道题': 'questions',
+    '在题目里搜索': 'Search questions',
+    '模拟面试 · 10 题': 'Mock interview · 10 questions',
+    '专题': 'Topics',
+    '全部专题': 'All topics',
+    '展开全部': 'Expand all',
+    '全部收起': 'Collapse all',
+    '已展开全部题目': 'Expanded all questions',
+    '原理讲解': 'Principle',
+    '还没有标为未掌握的题目': 'No questions marked unmastered',
+    '还没有标为已掌握的题目': 'No questions marked mastered',
+    '还没有标为待复习的题目': 'No questions marked for review',
+    '没有找到包含该关键词的题目': 'No questions containing that keyword',
+    '当前筛选': 'Current filters',
+    '当前专题：': 'Current topic: ',
+    '全部题目': 'All questions',
+    '范围：': 'Scope: ',
+    ' 问，按 ': ' questions across ',
+    ' 个专题排列。先自己开口答，再展开对照。掌握度记在本地。': ' topics. Answer out loud first, then reveal to compare. Mastery is saved locally.',
+    '严格模式（按顺序解锁）': 'Strict mode (unlock in order)',
+    '自由模式（可跳跃学习）': 'Free mode (jump freely)',
+    '先完成前一步，再解锁这一步': 'Finish the previous step to unlock this one',
+    '没有找到相关内容': 'No results found',
+    '张卡片': 'cards',
+    '道面试题': 'interview questions',
 
     // 模拟面试
     '本轮 ': 'Round: ',
@@ -446,6 +474,9 @@
       var el = document.querySelector(sel);
       if (el) el.textContent = map[sel];
     });
+    // 刊头右侧工具（搜索 / 进度）是静态 DOM，启动时同步翻成英文
+    var toolsEl = document.querySelector('.tools');
+    if (toolsEl) localizeDOM(toolsEl);
   }
 
   // 渲染后处理模板字符串里残留的静态中文文本节点。
